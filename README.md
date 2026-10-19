@@ -4,7 +4,7 @@ Upload a ZIP of source code (or paste a public GitHub URL) and get back a ranked
 issues and leaked secrets, plus a **README, API reference, architecture summary and review report**
 generated from the code itself.
 
-**Live demo:** https://YOUR-APP.onrender.com (password on request)
+**Live demo:** https://auto-code-reviewer.onrender.com (password on request)
 
 ![Review results for a sample project](docs/screenshot.png)
 
