@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: auto-code-reviewer
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: DEMO_PASSWORD
+        sync: false        # you type this in the Render dashboard
+      - key: ANTHROPIC_API_KEY
+        sync: false        # optional: enables the AI summary
