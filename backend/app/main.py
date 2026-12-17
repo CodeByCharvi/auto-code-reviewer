@@ -22,10 +22,11 @@ from .security import UnsafeInput, validate_github_url
 async def lifespan(_: FastAPI):
     settings.upload_dir.mkdir(parents=True, exist_ok=True)
     Base.metadata.create_all(engine)
+    jobs.recover_interrupted()
     yield
 
 
-app = FastAPI(title="Auto Code Reviewer", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="Auto Code Reviewer", version="0.2.0", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_methods=["*"], allow_headers=["*"])
 
 
@@ -92,9 +93,10 @@ async def create_review_from_zip(file: UploadFile = File(...), db: Session = Dep
     if not data.startswith(b"PK"):
         raise HTTPException(400, "The file is not a valid ZIP archive")
     content_hash = hashlib.sha256(data).hexdigest()
-    path = jobs.upload_path(content_hash)
-    if not path.exists():
-        path.write_bytes(data)
+    existing = _existing(db, content_hash)
+    if existing:  # identical upload: reuse the result and do not touch the disk
+        return existing
+    jobs.upload_path(content_hash).write_bytes(data)
     review, _ = _enqueue(db, "zip", (file.filename or "upload.zip")[:200], content_hash)
     return review
 

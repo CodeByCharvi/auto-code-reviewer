@@ -1,4 +1,8 @@
-"""Static analysis: ruff + bandit (subprocess, no shell) plus a built-in secrets scan."""
+"""Static analysis: ruff + bandit (subprocess, no shell) plus a built-in secrets scan.
+
+`analyze()` returns the cleaned findings AND any warnings (a tool that timed out or
+produced unreadable output), so a missing tool is never silently mistaken for "no issues".
+"""
 import json
 import re
 import subprocess
@@ -9,38 +13,57 @@ from .config import settings
 
 EXCLUDES = ["node_modules", ".git", ".venv", "venv", "__pycache__", "dist", "build"]
 
+# The variable name may contain the keyword (ADMIN_PASSWORD, db_secret_key, ...).
+_CRED_RE = re.compile(
+    r"""(?i)[A-Za-z0-9_]*(?:password|passwd|secret|api[_-]?key|token)[A-Za-z0-9_]*\s*[:=]\s*['"]([^'"\s]{6,})['"]"""
+)
+_PLACEHOLDERS = ("example", "changeme", "change-me", "your", "xxxx", "placeholder", "dummy", "<", "${", "$(")
+
 SECRET_PATTERNS = [
     ("hardcoded-aws-key", re.compile(r"AKIA[0-9A-Z]{16}"), "Possible AWS access key ID committed to source"),
     ("private-key", re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----"), "Private key committed to source"),
-    (
-        "hardcoded-password",
-        re.compile(r"""(?i)\b(password|passwd|secret|api[_-]?key|token)\b\s*[:=]\s*['"][^'"\s]{6,}['"]"""),
-        "Looks like a hardcoded credential; load it from the environment instead",
-    ),
 ]
+CRED_MESSAGE = "Looks like a hardcoded credential; load it from the environment instead"
 TEXT_EXT = {".py", ".js", ".ts", ".tsx", ".jsx", ".json", ".yml", ".yaml", ".env", ".cfg", ".ini", ".toml", ".tf", ".sh"}
+MAX_LINE = 1000  # skip minified one-liners; also keeps the regexes fast
+
+_ORDER = {"high": 0, "medium": 1, "low": 2}
+_TEST_PATH = re.compile(r"(^|/)(tests?|__tests__)/|(^|/)test_[^/]*\.py$|_test\.py$")
+_INFO_ONLY = {"B403", "B404"}  # bandit notices that just say "you imported pickle/subprocess"
+_CRED_RULES = {"B105", "B106", "B107", "hardcoded-password"}
 
 
-def _run(cmd: list[str], cwd: Path) -> str:
+def _run(name: str, cmd: list[str], cwd: Path) -> tuple[str, str | None]:
     try:
-        proc = subprocess.run(
-            cmd, cwd=cwd, capture_output=True, text=True, timeout=settings.tool_timeout, check=False
-        )
-    except (subprocess.TimeoutExpired, FileNotFoundError):
-        return ""
-    return proc.stdout
+        proc = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=settings.tool_timeout, check=False)
+    except subprocess.TimeoutExpired:
+        return "", f"{name} timed out after {settings.tool_timeout}s, so its results are missing"
+    except FileNotFoundError:
+        return "", f"{name} could not be started, so its results are missing"
+    return proc.stdout, None
 
 
-def _ruff(root: Path) -> list[dict]:
-    out = _run(
+def _parse(name: str, out: str, default):
+    if not out.strip():
+        return default, None
+    try:
+        return json.loads(out), None
+    except json.JSONDecodeError:
+        return default, f"{name} produced output that could not be read, so its results are missing"
+
+
+def _ruff(root: Path) -> tuple[list[dict], list[str]]:
+    out, warn = _run(
+        "ruff",
         [sys.executable, "-m", "ruff", "check", ".", "--isolated", "--select", "E,F,B",
          "--output-format", "json", "--exclude", ",".join(EXCLUDES)],
         root,
     )
-    try:
-        items = json.loads(out or "[]")
-    except json.JSONDecodeError:
-        return []
+    if warn:
+        return [], [warn]
+    items, warn = _parse("ruff", out, [])
+    if warn:
+        return [], [warn]
     findings = []
     for it in items:
         code = it.get("code") or "ruff"
@@ -51,24 +74,26 @@ def _ruff(root: Path) -> list[dict]:
             "line": (it.get("location") or {}).get("row", 0),
             "message": it.get("message", ""),
         })
-    return findings
+    return findings, []
 
 
-def _bandit(root: Path) -> list[dict]:
-    out = _run(
+def _bandit(root: Path) -> tuple[list[dict], list[str]]:
+    out, warn = _run(
+        "bandit",
         [sys.executable, "-m", "bandit", "-r", ".", "-f", "json", "-q", "-x", ",".join(f"./{e}" for e in EXCLUDES)],
         root,
     )
-    try:
-        data = json.loads(out or "{}")
-    except json.JSONDecodeError:
-        return []
+    if warn:
+        return [], [warn]
+    data, warn = _parse("bandit", out, {})
+    if warn:
+        return [], [warn]
     return [{
         "tool": "bandit", "rule": r.get("test_id", "bandit"),
         "severity": r.get("issue_severity", "LOW").lower(),
         "file": _rel(r.get("filename", ""), root), "line": r.get("line_number", 0),
         "message": r.get("issue_text", ""),
-    } for r in data.get("results", [])]
+    } for r in data.get("results", [])], []
 
 
 def _secrets(root: Path) -> list[dict]:
@@ -84,11 +109,18 @@ def _secrets(root: Path) -> list[dict]:
             text = path.read_text(errors="ignore")
         except OSError:
             continue
+        rel = path.relative_to(root).as_posix()
         for lineno, line in enumerate(text.splitlines(), 1):
+            if len(line) > MAX_LINE:
+                continue
             for rule, pattern, msg in SECRET_PATTERNS:
                 if pattern.search(line):
                     findings.append({"tool": "secrets", "rule": rule, "severity": "high",
-                                     "file": path.relative_to(root).as_posix(), "line": lineno, "message": msg})
+                                     "file": rel, "line": lineno, "message": msg})
+            m = _CRED_RE.search(line)
+            if m and not any(p in m.group(1).lower() for p in _PLACEHOLDERS):
+                findings.append({"tool": "secrets", "rule": "hardcoded-password", "severity": "high",
+                                 "file": rel, "line": lineno, "message": CRED_MESSAGE})
     return findings
 
 
@@ -99,10 +131,34 @@ def _rel(filename: str, root: Path) -> str:
         return Path(filename).as_posix().lstrip("./")
 
 
-_ORDER = {"high": 0, "medium": 1, "low": 2}
+def _is_noise(f: dict) -> bool:
+    """Findings that are almost never useful: import notices, and `assert` inside test files."""
+    if f["tool"] != "bandit":
+        return False
+    return f["rule"] in _INFO_ONLY or (f["rule"] == "B101" and bool(_TEST_PATH.search(f["file"])))
+
+
+def _dedupe(findings: list[dict]) -> list[dict]:
+    """Merge findings that point at the same problem on the same line, keeping the most severe."""
+    ranked = sorted(findings, key=lambda f: (_ORDER.get(f["severity"], 3), 0 if f["tool"] == "secrets" else 1))
+    seen, kept = set(), []
+    for f in ranked:
+        category = "hardcoded-credential" if f["rule"] in _CRED_RULES else f["rule"]
+        key = (f["file"], f["line"], category)
+        if key not in seen:
+            seen.add(key)
+            kept.append(f)
+    return kept
+
+
+def analyze(root: Path) -> dict:
+    ruff, ruff_warn = _ruff(root)
+    bandit, bandit_warn = _bandit(root)
+    raw = ruff + bandit + _secrets(root)
+    findings = _dedupe([f for f in raw if not _is_noise(f)])
+    findings.sort(key=lambda f: (_ORDER.get(f["severity"], 3), f["file"], f["line"]))
+    return {"findings": findings, "warnings": ruff_warn + bandit_warn, "raw_count": len(raw)}
 
 
 def run_analysis(root: Path) -> list[dict]:
-    findings = _ruff(root) + _bandit(root) + _secrets(root)
-    findings.sort(key=lambda f: (_ORDER.get(f["severity"], 3), f["file"], f["line"]))
-    return findings
+    return analyze(root)["findings"]

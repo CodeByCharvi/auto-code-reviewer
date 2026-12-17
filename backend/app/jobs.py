@@ -3,11 +3,14 @@ import logging
 import shutil
 import subprocess
 import tempfile
+import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .analysis import run_analysis
+from sqlalchemy import select
+
+from .analysis import analyze
 from .config import settings
 from .db import SessionLocal
 from .docgen import generate_docs
@@ -45,8 +48,24 @@ def _materialize(review: Review, workdir: Path) -> Path:
     return entries[0] if len(entries) == 1 and entries[0].is_dir() else workdir
 
 
+def recover_interrupted() -> int:
+    """At startup, a review still marked queued/running was cut off by a restart: fail it clearly."""
+    db = SessionLocal()
+    try:
+        stuck = db.scalars(select(Review).where(Review.status.in_(["queued", "running"]))).all()
+        for r in stuck:
+            r.status = "failed"
+            r.error = "The server restarted while this review was running. Please upload it again."
+            r.finished_at = datetime.now(timezone.utc)
+        db.commit()
+        return len(stuck)
+    finally:
+        db.close()
+
+
 def process_review(review_id: str) -> None:
     db = SessionLocal()
+    review = None
     try:
         review = db.get(Review, review_id)
         if review is None:
@@ -58,10 +77,15 @@ def process_review(review_id: str) -> None:
             workdir = Path(tempfile.mkdtemp(prefix="review-"))
             try:
                 root = _materialize(review, workdir)
-                findings = run_analysis(root)
+                result = analyze(root)
+                findings = result["findings"]
                 name = review.source_ref.rsplit("/", 1)[-1].removesuffix(".zip") or "repository"
-                _, pre_stats = generate_docs(root, name, findings)
-                docs, stats = generate_docs(root, name, findings, summarize(name, pre_stats, findings))
+                docs, stats = generate_docs(root, name, findings)
+                summary = summarize(name, stats, findings)
+                if summary:
+                    docs, stats = generate_docs(root, name, findings, summary)
+                stats["warnings"] = result["warnings"]
+                stats["noise_removed"] = result["raw_count"] - len(findings)
                 review.findings, review.docs, review.stats = findings, docs, stats
                 review.status, review.error = "done", None
                 review.finished_at = datetime.now(timezone.utc)
@@ -70,13 +94,18 @@ def process_review(review_id: str) -> None:
             except UnsafeInput as exc:  # bad input: retrying cannot help
                 last_error = str(exc)
                 break
-            except Exception as exc:  # transient: retry
+            except Exception as exc:  # transient: retry with exponential backoff
                 log.exception("review %s attempt %s failed", review_id, attempt)
                 last_error = str(exc) or exc.__class__.__name__
+                if attempt < settings.max_attempts and settings.retry_backoff > 0:
+                    time.sleep(settings.retry_backoff * 2 ** (attempt - 1))
             finally:
                 shutil.rmtree(workdir, ignore_errors=True)
         review.status, review.error = "failed", last_error
         review.finished_at = datetime.now(timezone.utc)
         db.commit()
     finally:
+        # Results live in the database, so the uploaded ZIP is no longer needed.
+        if review is not None and review.source_type == "zip":
+            upload_path(review.content_hash).unlink(missing_ok=True)
         db.close()

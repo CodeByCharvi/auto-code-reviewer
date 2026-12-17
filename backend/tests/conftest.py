@@ -7,6 +7,7 @@ _tmp = tempfile.mkdtemp(prefix="acr-test-")
 os.environ["DATABASE_URL"] = f"sqlite:///{_tmp}/test.db"
 os.environ["UPLOAD_DIR"] = f"{_tmp}/uploads"
 os.environ["INLINE_JOBS"] = "1"
+os.environ["RETRY_BACKOFF_SECONDS"] = "0"
 os.environ["ANTHROPIC_API_KEY"] = ""
 
 import pytest  # noqa: E402

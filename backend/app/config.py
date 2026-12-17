@@ -19,6 +19,7 @@ class Settings:
         self.max_unzipped_mb = int(os.getenv("MAX_UNZIPPED_MB", "100"))
         self.max_files = int(os.getenv("MAX_FILES", "5000"))
         self.max_attempts = int(os.getenv("MAX_ATTEMPTS", "3"))
+        self.retry_backoff = float(os.getenv("RETRY_BACKOFF_SECONDS", "2"))
         self.tool_timeout = int(os.getenv("TOOL_TIMEOUT_SECONDS", "120"))
         # Run jobs synchronously (used by tests); otherwise a thread pool is used.
         self.inline_jobs = os.getenv("INLINE_JOBS", "0") == "1"

@@ -1,11 +1,15 @@
 """Documentation generator: reads the repo's structure and Python AST, emits Markdown."""
 import ast
+import json
+import re
 from collections import Counter
 from pathlib import Path
 
 from .analysis import EXCLUDES
 
 HTTP_METHODS = {"get", "post", "put", "patch", "delete"}
+JS_EXT = {".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs"}
+JS_ROUTE = re.compile(r"""\b(?:app|router|server)\.(get|post|put|patch|delete)\(\s*['"`]([^'"`]+)['"`]""")
 LANGS = {".py": "Python", ".ts": "TypeScript", ".tsx": "TypeScript", ".js": "JavaScript",
          ".jsx": "JavaScript", ".java": "Java", ".go": "Go", ".rs": "Rust", ".tf": "Terraform",
          ".yml": "YAML", ".yaml": "YAML", ".md": "Markdown", ".html": "HTML", ".css": "CSS"}
@@ -19,7 +23,7 @@ def _files(root: Path):
 
 def analyze_repo(root: Path) -> dict:
     langs: Counter = Counter()
-    modules, routes = [], []
+    modules, routes, js_deps = [], [], []
     total_lines = 0
     n_files = 0
     for p in _files(root):
@@ -27,6 +31,16 @@ def analyze_repo(root: Path) -> dict:
         lang = LANGS.get(p.suffix.lower())
         if lang:
             langs[lang] += 1
+        if p.suffix.lower() in JS_EXT and p.stat().st_size < 512_000:
+            rel = p.relative_to(root).as_posix()
+            for m in JS_ROUTE.finditer(p.read_text(errors="ignore")):
+                routes.append({"method": m.group(1).upper(), "path": m.group(2), "handler": "(inline)", "file": rel, "doc": ""})
+        if p.name == "package.json" and p.parent == root:
+            try:
+                pkg = json.loads(p.read_text(errors="ignore"))
+                js_deps = sorted((pkg.get("dependencies") or {}).keys())[:25]
+            except (ValueError, OSError):
+                pass
         if p.suffix == ".py":
             try:
                 src = p.read_text(errors="ignore")
@@ -49,13 +63,23 @@ def analyze_repo(root: Path) -> dict:
                             routes.append({**r, "handler": node.name, "file": rel, "doc": ast.get_docstring(node) or ""})
             modules.append(mod)
     return {"languages": dict(langs.most_common()), "modules": modules, "routes": routes,
-            "files": n_files, "py_lines": total_lines}
+            "files": n_files, "py_lines": total_lines, "js_deps": js_deps}
 
 
 def _route(dec: ast.expr) -> dict | None:
-    if isinstance(dec, ast.Call) and isinstance(dec.func, ast.Attribute) and dec.func.attr in HTTP_METHODS:
-        if dec.args and isinstance(dec.args[0], ast.Constant) and isinstance(dec.args[0].value, str):
-            return {"method": dec.func.attr.upper(), "path": dec.args[0].value}
+    if isinstance(dec, ast.Call) and isinstance(dec.func, ast.Attribute) and dec.args:
+        first = dec.args[0]
+        if not (isinstance(first, ast.Constant) and isinstance(first.value, str)):
+            return None
+        if dec.func.attr in HTTP_METHODS:
+            return {"method": dec.func.attr.upper(), "path": first.value}
+        if dec.func.attr == "route":  # Flask style: @app.route("/x", methods=["POST"])
+            methods = ["GET"]
+            for kw in dec.keywords:
+                if kw.arg == "methods" and isinstance(kw.value, (ast.List, ast.Tuple)):
+                    found = [e.value.upper() for e in kw.value.elts if isinstance(e, ast.Constant) and isinstance(e.value, str)]
+                    methods = found or methods
+            return {"method": "/".join(methods), "path": first.value}
     return None
 
 
@@ -99,6 +123,8 @@ def generate_docs(root: Path, name: str, findings: list[dict], ai_summary: str =
     deps = _deps(root)
     if deps:
         readme += ["## Python dependencies", ""] + [f"- `{d}`" for d in deps] + [""]
+    if info["js_deps"]:
+        readme += ["## JavaScript dependencies", ""] + [f"- `{d}`" for d in info["js_deps"]] + [""]
     readme += ["## Project layout", "", "```text", _tree(root), "```", ""]
 
     api = [f"# API reference: {name}", ""]
