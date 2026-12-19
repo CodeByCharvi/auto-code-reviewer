@@ -1,6 +1,8 @@
 import os
 from pathlib import Path
 
+JSTOOLS_DEFAULT = Path(__file__).resolve().parent.parent / "jstools"
+
 
 class Settings:
     def __init__(self) -> None:
@@ -25,6 +27,7 @@ class Settings:
         self.cleanup_interval = int(os.getenv("CLEANUP_INTERVAL_SECONDS", "30"))
         self.max_reviews_per_visitor = int(os.getenv("MAX_REVIEWS_PER_VISITOR", "5"))
         self.max_active_jobs = int(os.getenv("MAX_ACTIVE_JOBS", "8"))
+        self.jstools_dir = Path(os.getenv("JSTOOLS_DIR", str(JSTOOLS_DEFAULT)))
         self.retry_backoff = float(os.getenv("RETRY_BACKOFF_SECONDS", "2"))
         self.tool_timeout = int(os.getenv("TOOL_TIMEOUT_SECONDS", "120"))
         # Run jobs synchronously (used by tests); otherwise a thread pool is used.

@@ -1,0 +1,1 @@
+{"name":"jstools","private":true,"description":"ESLint toolchain used by the reviewer for JavaScript and TypeScript","type":"module","dependencies":{"@eslint/js":"^9.39.5","eslint":"^9.39.5","eslint-plugin-security":"^4.2.1","globals":"^17.15.0","typescript-eslint":"^8.76.0"}}

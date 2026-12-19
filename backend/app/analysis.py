@@ -4,7 +4,9 @@
 produced unreadable output), so a missing tool is never silently mistaken for "no issues".
 """
 import json
+import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -25,6 +27,7 @@ SECRET_PATTERNS = [
 ]
 CRED_MESSAGE = "Looks like a hardcoded credential; load it from the environment instead"
 TEXT_EXT = {".py", ".js", ".ts", ".tsx", ".jsx", ".json", ".yml", ".yaml", ".env", ".cfg", ".ini", ".toml", ".tf", ".sh"}
+JS_EXT = {".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx"}
 MAX_LINE = 1000  # skip minified one-liners; also keeps the regexes fast
 
 _ORDER = {"high": 0, "medium": 1, "low": 2}
@@ -96,6 +99,49 @@ def _bandit(root: Path) -> tuple[list[dict], list[str]]:
     } for r in data.get("results", [])], []
 
 
+def _has_js(root: Path) -> bool:
+    for _, dirs, files in os.walk(root):
+        dirs[:] = [d for d in dirs if d not in EXCLUDES]
+        if any(Path(f).suffix.lower() in JS_EXT for f in files):
+            return True
+    return False
+
+
+def _eslint_severity(rule: str) -> str:
+    if rule == "no-undef":
+        return "high"
+    if rule.startswith("security/"):
+        return "medium"
+    return "low" if rule == "parse-error" or rule.startswith("@typescript-eslint/") else "medium"
+
+
+def _eslint(root: Path) -> tuple[list[dict], list[str]]:
+    """JavaScript and TypeScript: ESLint with a fixed config (recommended rules + eslint-plugin-security)."""
+    if not _has_js(root):
+        return [], []
+    tools, node = settings.jstools_dir, shutil.which("node")
+    entry = tools / "node_modules" / "eslint" / "bin" / "eslint.js"
+    if not node or not entry.exists():
+        return [], ["ESLint is not installed, so JavaScript and TypeScript results are missing"]
+    out, warn = _run("eslint", [node, str(entry), "-c", str(tools / "eslint.config.mjs"), "--format", "json",
+                                "--no-warn-ignored", "."], root)
+    if warn:
+        return [], [warn]
+    if not out.strip():
+        return [], ["ESLint did not produce results, so JavaScript and TypeScript results are missing"]
+    data, warn = _parse("eslint", out, [])
+    if warn:
+        return [], [warn]
+    findings = []
+    for entry_ in data:
+        for m in entry_.get("messages", []):
+            rule = m.get("ruleId") or "parse-error"
+            findings.append({"tool": "eslint", "rule": rule, "severity": _eslint_severity(rule),
+                             "file": _rel(entry_.get("filePath", ""), root), "line": m.get("line") or 0,
+                             "message": m.get("message", "")})
+    return findings, []
+
+
 def _secrets(root: Path) -> list[dict]:
     findings = []
     for path in root.rglob("*"):
@@ -134,8 +180,10 @@ def _rel(filename: str, root: Path) -> str:
 # Rules that were almost always false alarms when the reviewer was measured on real repositories
 # (see evaluation/results/results.md): style and idiom rules, assert-for-typing, and best-effort patterns.
 NOISE_RULES = {"E501", "E402", "E731", "F403", "F405", "B008",
-               "B101", "B110", "B603", "B607", "B403", "B404"}
-_TEST_PRONE = {"bandit"}
+               "B101", "B110", "B603", "B607", "B403", "B404",
+               "no-empty", "no-prototype-builtins", "no-useless-escape", "no-case-declarations", "no-unused-vars",
+               "@typescript-eslint/no-unused-vars", "@typescript-eslint/no-explicit-any", "@typescript-eslint/no-require-imports"}
+_TEST_PRONE = {"bandit", "eslint"}
 
 
 def _is_noise(f: dict) -> bool:
@@ -164,10 +212,11 @@ def _dedupe(findings: list[dict]) -> list[dict]:
 def analyze(root: Path) -> dict:
     ruff, ruff_warn = _ruff(root)
     bandit, bandit_warn = _bandit(root)
-    raw = ruff + bandit + _secrets(root)
+    js, js_warn = _eslint(root)
+    raw = ruff + bandit + js + _secrets(root)
     findings = _dedupe([f for f in raw if not _is_noise(f)])
     findings.sort(key=lambda f: (_ORDER.get(f["severity"], 3), f["file"], f["line"]))
-    return {"findings": findings, "warnings": ruff_warn + bandit_warn, "raw_count": len(raw)}
+    return {"findings": findings, "warnings": ruff_warn + bandit_warn + js_warn, "raw_count": len(raw)}
 
 
 def run_analysis(root: Path) -> list[dict]:

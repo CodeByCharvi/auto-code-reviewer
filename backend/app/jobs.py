@@ -1,5 +1,6 @@
 """Job runner: thread pool locally. Swap `submit` for Celery/SQS later without touching the rest."""
 import logging
+import os
 import shutil
 import subprocess
 import tempfile
@@ -22,6 +23,19 @@ log = logging.getLogger("jobs")
 _pool = ThreadPoolExecutor(max_workers=settings.worker_threads)
 
 
+# Only what git needs to run on Linux and Windows. Secrets such as API keys are deliberately not passed on.
+_GIT_ENV_KEYS = ("PATH", "SYSTEMROOT", "SystemRoot", "SYSTEMDRIVE", "WINDIR", "USERPROFILE", "HOME", "TEMP", "TMP", "TMPDIR",
+                 "APPDATA", "LOCALAPPDATA", "PROGRAMDATA", "PROGRAMFILES", "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY",
+                 "SSL_CERT_FILE", "SSL_CERT_DIR", "GIT_SSL_CAINFO")
+
+
+def _git_env() -> dict:
+    env = {k: os.environ[k] for k in _GIT_ENV_KEYS if k in os.environ}
+    env.setdefault("PATH", "/usr/bin:/bin:/usr/local/bin")
+    env.update(GIT_TERMINAL_PROMPT="0", GIT_ALLOW_PROTOCOL="https")
+    return env
+
+
 def upload_path(content_hash: str) -> Path:
     return settings.upload_dir / f"{content_hash}.zip"
 
@@ -38,12 +52,13 @@ def _materialize(review: Review, workdir: Path) -> Path:
         safe_extract_zip(upload_path(review.content_hash), workdir)
     else:
         proc = subprocess.run(
-            ["git", "clone", "--depth", "1", "--single-branch", "--no-tags", review.source_ref, str(workdir / "repo")],
-            capture_output=True, text=True, timeout=180, check=False,
-            env={"GIT_TERMINAL_PROMPT": "0", "PATH": "/usr/bin:/bin:/usr/local/bin"},
+            ["git", "-c", "core.longpaths=true", "-c", "core.symlinks=false", "-c", "protocol.file.allow=never",
+             "clone", "--depth", "1", "--single-branch", "--no-tags", "--quiet", review.source_ref, str(workdir / "repo")],
+            capture_output=True, text=True, timeout=180, check=False, env=_git_env(),
         )
         if proc.returncode != 0:
-            raise RuntimeError("git clone failed (is the repository public?)")
+            lines = (proc.stderr or "").strip().splitlines()
+            raise RuntimeError("git clone failed (is the repository public?)" + (f": {lines[-1][:200]}" if lines else ""))
     entries = [p for p in workdir.iterdir() if p.name != "__MACOSX"]
     return entries[0] if len(entries) == 1 and entries[0].is_dir() else workdir
 
