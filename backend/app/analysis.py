@@ -37,12 +37,17 @@ _CRED_RULES = {"B105", "B106", "B107", "hardcoded-password"}
 
 
 def _run(name: str, cmd: list[str], cwd: Path) -> tuple[str, str | None]:
+    # Force UTF-8: on Windows the default code page cannot decode the tools' output for many repositories.
+    env = {**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"}
     try:
-        proc = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=settings.tool_timeout, check=False)
+        proc = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                              timeout=settings.tool_timeout, check=False, env=env)
     except subprocess.TimeoutExpired:
         return "", f"{name} timed out after {settings.tool_timeout}s, so its results are missing"
     except FileNotFoundError:
         return "", f"{name} could not be started, so its results are missing"
+    if proc.stdout is None:
+        return "", f"{name} output could not be read, so its results are missing"
     return proc.stdout, None
 
 
@@ -91,6 +96,8 @@ def _bandit(root: Path) -> tuple[list[dict], list[str]]:
     data, warn = _parse("bandit", out, {})
     if warn:
         return [], [warn]
+    if not isinstance(data, dict):
+        return [], ["bandit produced output in an unexpected format, so its results are missing"]
     return [{
         "tool": "bandit", "rule": r.get("test_id", "bandit"),
         "severity": r.get("issue_severity", "LOW").lower(),

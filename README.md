@@ -1,144 +1,186 @@
 # Auto Code Reviewer + Technical Document Generator
 
-Upload a ZIP of source code (or paste a public GitHub URL) and get back a ranked list of bugs, security
-issues and leaked secrets, plus a **README, API reference, architecture summary and review report**
-generated from the code itself.
+[![CI](https://github.com/CodeByCharvi/auto-code-reviewer/actions/workflows/ci.yml/badge.svg)](https://github.com/CodeByCharvi/auto-code-reviewer/actions)
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![ESLint](https://img.shields.io/badge/ESLint-4B32C3?logo=eslint&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
 
-**Live demo:** https://auto-code-reviewer.onrender.com 
-password- Admin123 
+Upload a ZIP of source code, or paste a public GitHub link. In seconds you get a **severity-ranked list of bugs, security
+weaknesses and leaked secrets**, plus a **README, API reference and architecture summary** written from the code itself.
+Nothing from an upload is ever executed.
 
-![Review results for a sample project](docs/screenshot.png)
+**Live demo:** https://YOUR-APP.onrender.com &nbsp;|&nbsp; **Overview PDF:** [docs/Auto-Code-Reviewer-Overview.pdf](docs/Auto-Code-Reviewer-Overview.pdf)
 
-*A review of the bundled sample project: findings are sorted worst-first, with the file, line and tool that raised each one.*
+![Review results](docs/screenshot.png)
 
-## What it does
+## At a glance
 
-- **Finds problems.** Runs [ruff](https://docs.astral.sh/ruff/) (bugs), [bandit](https://bandit.readthedocs.io/) (security) and a built-in secrets scan (AWS keys, private keys, hardcoded passwords).
-- **Writes the docs.** Reads the project structure and Python AST to produce a README, an API reference (including FastAPI routes), an architecture summary and a review report, all downloadable as Markdown.
-- **Optional AI summary.** Set `ANTHROPIC_API_KEY` and the generated README opens with a short plain-English summary of what to fix first. Off by default; failures never break a review.
-- **Safe on untrusted input.** Uploaded code is only read and analyzed, never executed.
+| | |
+|---|---|
+| **Checks** | Python (ruff, bandit), JavaScript and TypeScript (ESLint + security plugin), secrets in any text file |
+| **Generates** | README, API reference, architecture summary, review report (Markdown) |
+| **Safe by design** | Zip-slip, zip-bomb and URL checks; analyzers only read files; per-visitor private reviews |
+| **Measured** | 130 findings from 9 open-source repos labeled by hand: precision 14%, then 77% after filtering noise (same sample, see [Evaluation](#evaluation)) |
+| **Quality** | 59 backend tests, CI on every push, one Docker image, deployed on Render |
 
 ## Architecture
 
+![Architecture](docs/architecture.png)
+
+| Component | Role | Where |
+|---|---|---|
+| Browser UI | Upload, live status, filters, document viewer, menu and page transitions | `backend/static/index.html` |
+| API | Validation, per-visitor privacy, limits, optional password | `backend/app/main.py` |
+| Job runner | Thread pool, retries with backoff, restart recovery | `backend/app/jobs.py` |
+| Analysis engine | ruff, bandit, ESLint, secrets scan, noise filter, duplicate merge | `backend/app/analysis.py`, `backend/jstools/` |
+| Document generator | README, API reference, architecture, report | `backend/app/docgen.py` |
+| Safety helpers | Safe unzip, GitHub URL checks | `backend/app/security.py` |
+| Sessions | Owner of each review, who left, what to delete | `backend/app/sessions.py` |
+| Optional AI summary | Short summary of what to fix first (off unless `ANTHROPIC_API_KEY` is set) | `backend/app/llm.py` |
+
+## Life of a review
+
+![Lifecycle](docs/lifecycle.png)
+
 ```mermaid
-flowchart LR
-    U[Browser<br/>React + TypeScript] -->|upload ZIP / GitHub URL| API[FastAPI]
-    API -->|create job| DB[(SQLite or PostgreSQL)]
-    API -->|submit| W[Worker threads]
-    W --> A[ruff + bandit + secrets scan]
-    W --> D[Doc generator<br/>AST + repo layout]
-    W -.optional.-> L[LLM summary]
-    A --> DB
-    D --> DB
-    DB --> API --> U
+sequenceDiagram
+    participant U as Browser
+    participant A as FastAPI
+    participant W as Worker
+    participant D as Database
+    U->>A: POST /api/reviews (ZIP) with private tab ID
+    A->>A: validate, hash, check limits
+    A->>D: create review (queued)
+    A-->>U: 202 + review id
+    A->>W: submit job
+    W->>W: safe extract, run analyzers, generate docs
+    W->>D: save findings, docs, stats (done)
+    loop every 1.5 seconds
+        U->>A: GET /api/reviews/{id}
+        A-->>U: status, then findings
+    end
+    U->>A: tab closes: POST /api/session/end
+    A->>D: delete this visitor's reviews after a grace period
 ```
 
-1. The API validates the upload, hashes it, and records a job. An identical upload returns the existing review instead of repeating the work.
-2. A worker safely extracts the ZIP (or shallow-clones the repo) into a temporary folder, runs the analyzers, generates the docs, saves everything, and deletes the folder.
-3. The dashboard polls until the job finishes, then shows findings and documents.
+## Analysis engine
 
-## Tech stack
+![Pipeline](docs/pipeline.png)
 
-| Layer | Tools |
-|---|---|
-| Frontend | React 18, TypeScript, Vite, Tailwind CSS, TanStack Query, React Router |
-| Backend | Python 3.12, FastAPI, Pydantic, SQLAlchemy |
-| Analysis | ruff, bandit, custom secrets scanner, Python `ast` |
-| Data | SQLite by default, PostgreSQL via `DATABASE_URL` |
-| Testing | pytest (backend), Vitest + Testing Library (frontend) |
-| DevOps | Docker, Docker Compose, GitHub Actions, Render blueprint |
+| Tool | Looks for | Languages |
+|---|---|---|
+| ruff | Syntax errors, undefined names, unused imports, bug patterns | Python |
+| bandit | Weak hashing, shell injection, SQL from strings, unsafe YAML | Python |
+| ESLint + eslint-plugin-security | Undefined variables, `eval`, shell commands from input, unsafe `require` | JavaScript, TypeScript |
+| Secrets scan | AWS keys, private keys, hardcoded passwords (placeholders ignored) | Any text file |
 
-## Security design
+A tool that times out or prints unreadable output adds a **visible warning** to the review instead of silently reporting nothing.
 
-- **Archive safety:** blocks path traversal (zip-slip), symlinks, oversized archives, zip bombs and excessive file counts.
-- **Input validation:** only `https://github.com/owner/repo` URLs are accepted; git runs with prompts disabled, no shell, and a timeout. Upload size is capped.
-- **No code execution:** analyzers read files; nothing from an upload is ever run.
-- **Retries only when useful:** transient failures retry; unsafe input fails immediately.
-- **Access control for public demos:** set `DEMO_PASSWORD` and every API call except health/config needs it.
-- **Secrets stay out of the repo:** configuration is read from environment variables; `.env` is git-ignored.
-- Containers run as a non-root user.
+## Evaluation
+
+![Evaluation](docs/evaluation.png)
+
+I labeled a random sample of 15 findings from each of 9 public repositories (6 popular Python libraries, 3 intentionally
+vulnerable apps), 130 in total. Raw precision was **14%**, mostly style rules, `assert` statements and test files.
+After removing noisy rules, precision on the same sample was **77%** (17 real of 22). Method, labels and caveats:
+[`backend/evaluation/results/results.md`](backend/evaluation/results/results.md).
+
+> **Read carefully.** Precision only, not recall. The filter was designed after seeing these labels, so 77% is optimistic.
+> One labeler, with AI assistance. JavaScript accuracy is not measured yet.
+
+Reproduce or extend it:
+
+```bash
+cd backend
+python -m evaluation.collect repos.txt --per-repo 15   # clone, scan, write labels.csv
+python -m evaluation.score labels.csv --times scan_times.csv
+```
+
+## Security and privacy
+
+- **Archives:** path traversal, symlinks, 20 MB upload, 100 MB expanded size and 5,000 file limits.
+- **URLs:** only `https://github.com/owner/repo`; git runs without a shell or prompts, with a timeout and a stripped environment.
+- **No code execution:** analyzers read files only.
+- **Private by default:** each browser tab gets a random ID, sees only its own reviews, and they are deleted when the tab closes (60 minute backup expiry).
+- **Abuse limits:** 5 reviews per visitor, 8 running jobs. Optional shared password via `DEMO_PASSWORD`.
+
+The tab ID is not a login. It stops casual snooping, not a determined attacker, so use sample projects on the public demo.
 
 ## Run it locally
 
 Requires Python 3.12+, Node 20+ and git.
 
 ```bash
-# backend  ->  http://localhost:8000/docs
 cd backend
 python -m venv .venv
-source .venv/bin/activate        # Windows PowerShell: .venv\Scripts\Activate.ps1
+source .venv/bin/activate          # Windows PowerShell: .venv\Scripts\Activate.ps1
 pip install -r requirements-dev.txt
-uvicorn app.main:app --reload
-
-# frontend (second terminal)  ->  http://localhost:5173
-cd frontend
-npm install
-npm run dev
+(cd jstools && npm ci)             # ESLint for JavaScript and TypeScript
+uvicorn app.main:app --reload      # http://localhost:8000 (UI) and /docs (API)
 ```
 
-Try it with a ZIP of any Python project.
+If port 8000 is blocked on Windows, add `--port 8001`.
 
-### Docker
-
-```bash
-cp .env.example .env             # then edit the values
-docker compose up --build        # http://localhost:8080 (frontend + API + PostgreSQL)
-```
+**Docker:** `docker compose up --build` (frontend, API and PostgreSQL), or build the single-container image from the root `Dockerfile`.
 
 ## Deploy
 
-The root `Dockerfile` builds the frontend and serves it from the API as one container, and `render.yaml` is a ready-made [Render](https://render.com) blueprint. Step-by-step instructions are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+The root `Dockerfile` builds one image (Python and Node) that serves the UI and API. `render.yaml` is a ready Render blueprint.
+Step by step: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Configuration
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `DATABASE_URL` | `sqlite:///./data/app.db` | Database connection (PostgreSQL URLs are accepted) |
-| `DEMO_PASSWORD` | *(empty = open)* | Shared password for a public demo |
-| `ANTHROPIC_API_KEY` | *(empty = off)* | Enables the AI summary |
-| `LLM_MODEL` | `claude-sonnet-4-6` | Model used for the summary |
-| `MAX_UPLOAD_MB` / `MAX_UNZIPPED_MB` / `MAX_FILES` | `20` / `100` / `5000` | Upload safety limits |
-| `MAX_ATTEMPTS` | `3` | Retries for transient failures |
-| `CORS_ORIGINS` | `http://localhost:5173` | Allowed browser origins in development |
+| `DATABASE_URL` | `sqlite:///./data/app.db` | Database (PostgreSQL URLs accepted) |
+| `DEMO_PASSWORD` | empty (open) | Optional shared password |
+| `ANTHROPIC_API_KEY` | empty (off) | Enables the AI summary |
+| `MAX_UPLOAD_MB`, `MAX_UNZIPPED_MB`, `MAX_FILES` | 20, 100, 5000 | Upload safety limits |
+| `MAX_REVIEWS_PER_VISITOR`, `MAX_ACTIVE_JOBS` | 5, 8 | Abuse limits |
+| `SESSION_TTL_MINUTES`, `LEAVE_GRACE_SECONDS` | 60, 90 | When private reviews are deleted |
+| `TOOL_TIMEOUT_SECONDS`, `MAX_ATTEMPTS` | 120, 3 | Analyzer timeout, retries |
 
 ## API
 
 | Method | Path | Description |
 |---|---|---|
 | `POST` | `/api/reviews` | Upload a ZIP and start a review |
-| `POST` | `/api/reviews/github` | Review a public GitHub repo (`{"url": "..."}`) |
-| `GET` | `/api/reviews` | Review history |
-| `GET` | `/api/reviews/{id}` | Status, stats and findings |
+| `POST` | `/api/reviews/github` | Review a public repo (`{"url": "..."}`) |
+| `GET` | `/api/reviews` | This visitor's reviews |
+| `GET` | `/api/reviews/{id}` | Status, stats, findings, warnings |
 | `GET` | `/api/reviews/{id}/docs/{name}` | Download a generated Markdown document |
-| `GET` | `/api/health` | Liveness check |
-
-Interactive docs are served at `/docs` when running locally.
+| `POST` | `/api/session/end` | Tab closed: schedule deletion |
+| `GET` | `/api/health`, `/api/config` | Health check, password-required flag |
 
 ## Tests
 
 ```bash
-cd backend && pytest -q          # 22 tests: API, security, analysis, doc generation, demo gate
-cd frontend && npm test          # 4 tests: password gate, review page, tabs, error state
+cd backend && pytest -q            # 59 tests: API, security, analysis, docs, privacy, evaluation tools, encoding, git, JavaScript
 ```
 
-GitHub Actions runs lint, tests and the frontend build on every push.
+GitHub Actions runs lint, backend tests (with ESLint installed) and the earlier React app's tests and build on every push.
 
 ## Project layout
 
 ```text
-backend/app/     FastAPI app: main.py (routes), jobs.py, analysis.py, docgen.py, security.py, llm.py
-backend/tests/   pytest suite
-frontend/src/    React + TypeScript dashboard
-docs/            screenshot and deployment guide
-Dockerfile       single-container build used for deployment
-docker-compose.yml   local stack with PostgreSQL
-render.yaml      Render blueprint
+backend/app/          FastAPI app: main, jobs, analysis, docgen, security, sessions, llm
+backend/static/       The current UI: one HTML file
+backend/jstools/      ESLint toolchain used to review JavaScript and TypeScript
+backend/evaluation/   Precision measurement tools, labeled results, sample project
+backend/tests/        pytest suite
+frontend/             Earlier React version of the UI (kept for reference, still tested in CI)
+docs/                 Diagrams, overview PDF, deployment guide
+Dockerfile            Single-container image used for deployment
 ```
 
-## Known limitations and next steps
+## Limitations and next steps
 
-- Python gets the deepest analysis; JavaScript/TypeScript support (ESLint) is not wired in yet.
-- Jobs run in an in-process thread pool. For heavy traffic, move to a queue (SQS or Celery) with separate workers; the runner in `jobs.py` is the only place that would change.
-- Reports are stored in the database; moving large artifacts to S3 is a planned improvement.
-- Tables are created at startup; add Alembic migrations before changing the schema in production.
-- On free hosting tiers the demo sleeps when idle and may lose saved reviews on restart.
+| Limitation | Next step |
+|---|---|
+| Deep analysis only for Python, JavaScript, TypeScript | Add Semgrep for many more languages |
+| Accuracy measured for Python only; precision only | Label JavaScript repos and a fresh Python set; estimate recall on known-vulnerable projects |
+| Jobs run in threads inside the web server | Queue (SQS or Celery) with separate workers; the runner is isolated in `jobs.py` |
+| SQLite on a free host loses reviews on restart | PostgreSQL and migrations |
+| Privacy is per browser tab, no accounts | Login and an owner per review |
+| Free tier sleeps when idle, 512 MB memory | Always-on plan for real traffic |

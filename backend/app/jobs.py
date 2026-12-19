@@ -54,7 +54,7 @@ def _materialize(review: Review, workdir: Path) -> Path:
         proc = subprocess.run(
             ["git", "-c", "core.longpaths=true", "-c", "core.symlinks=false", "-c", "protocol.file.allow=never",
              "clone", "--depth", "1", "--single-branch", "--no-tags", "--quiet", review.source_ref, str(workdir / "repo")],
-            capture_output=True, text=True, timeout=180, check=False, env=_git_env(),
+            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=180, check=False, env=_git_env(),
         )
         if proc.returncode != 0:
             lines = (proc.stderr or "").strip().splitlines()
