@@ -12,8 +12,23 @@ export const getKey = () => sessionStorage.getItem(KEY) ?? "";
 export const setKey = (k: string) => sessionStorage.setItem(KEY, k);
 export const clearKey = () => sessionStorage.removeItem(KEY);
 
+// Each browser tab makes a private random id. The server shows a visitor only their own reviews.
+export function visitorId(): string {
+  let id = sessionStorage.getItem("visitor-id");
+  if (!id) {
+    id = globalThis.crypto?.randomUUID?.() ?? Array.from({ length: 32 }, () => Math.floor(Math.random() * 16).toString(16)).join("");
+    sessionStorage.setItem("visitor-id", id);
+  }
+  return id;
+}
+
+export function leaveSession() {
+  navigator.sendBeacon?.("/api/session/end", new Blob([JSON.stringify({ visitor_id: visitorId() })], { type: "application/json" }));
+}
+
 function req(url: string, init: RequestInit = {}) {
   const headers = new Headers(init.headers);
+  headers.set("x-visitor-id", visitorId());
   if (getKey()) headers.set("x-demo-key", getKey());
   return fetch(url, { ...init, headers });
 }
@@ -33,7 +48,7 @@ async function json<T>(res: Response): Promise<T> {
 export const config = () => fetch("/api/config").then((r) => r.json() as Promise<{ protected: boolean }>);
 export const checkKey = (k: string) => fetch("/api/auth/check", { headers: { "x-demo-key": k } }).then((r) => r.ok);
 export const downloadUrl = (id: string, name: string) =>
-  `/api/reviews/${id}/docs/${name}${getKey() ? `?key=${encodeURIComponent(getKey())}` : ""}`;
+  `/api/reviews/${id}/docs/${name}?vid=${visitorId()}${getKey() ? `&key=${encodeURIComponent(getKey())}` : ""}`;
 
 export const api = {
   list: () => req("/api/reviews").then(json<Review[]>),

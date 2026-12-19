@@ -1,0 +1,643 @@
+﻿repo,file,line,tool,rule,severity,message,code,verdict
+https://github.com/pallets/click,src/click/core.py,1758,bandit,B101,low,Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.,"1756:         if looking_for == lf_value_or_opt:
+1757:             # No more tokens, mark the current opt to get a value later.
+1758:             assert looking_opt is not None
+1759:             values[looking_opt.name].append(FLAG_NEEDS_VALUE)
+1760:         elif looking_for == lf_value:",n
+https://github.com/pallets/click,tests/test_utils/test_sentinel.py,73,bandit,B301,medium,"Pickle and modules that wrap it can be unsafe when used to deserialize untrusted data, possible security issue.","71:         copy.copy,
+72:         copy.deepcopy,
+73:         lambda value: pickle.loads(pickle.dumps(value)),
+74:     ),
+75:     ids=(""copy"", ""deepcopy"", ""pickle""),",n
+https://github.com/pallets/click,src/click/_termui_impl.py,658,bandit,B603,low,subprocess call - check for execution of untrusted input.,"656:         f.flush()
+657:         f.close()
+658:         subprocess.call([str(cmd_path), *cmd_params, f.name])
+659:     finally:
+660:         # An error raised while paging skips the close() above, and Windows",n
+https://github.com/pallets/click,tests/test_defaults.py,287,bandit,B108,medium,Probable insecure usage of temp file/directory.,"285: 
+286:     @click.command()
+287:     @click.option(""--default"", type=Source(), default=""/tmp/file"")
+288:     @click.option(""--nodefault"", type=Source())
+289:     def cli(default, nodefault):",n
+https://github.com/pallets/click,src/click/utils.py,40,bandit,B110,low,"Try, Except, Pass detected.","38:         try:
+39:             return func(*args, **kwargs)
+40:         except Exception:
+41:             pass
+42:         return None",n
+https://github.com/pallets/click,src/click/core.py,2266,bandit,B101,low,Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.,"2264: 
+2265:         if args and callable(args[0]):
+2266:             assert len(args) == 1 and not kwargs, (
+2267:                 ""Use 'command(**kwargs)(callable)' to provide arguments.""
+2268:             )",n
+https://github.com/pallets/click,examples/termui/termui.py,47,bandit,B311,low,Standard pseudo-random generators are not suitable for security/cryptographic purposes.,"45:     def filter(items):
+46:         for item in items:
+47:             if random.random() > 0.3:
+48:                 yield item
+49: ",n
+https://github.com/pallets/click,src/click/_compat.py,568,bandit,B110,low,"Try, Except, Pass detected.","566:         try:
+567:             cache[stream] = rv
+568:         except Exception:
+569:             pass
+570:         return rv",n
+https://github.com/pallets/click,src/click/_termui_impl.py,854,bandit,B607,low,Starting a process with a partial executable path,"852:         else:
+853:             url = _unquote_file(url)
+854:         c = subprocess.Popen([""xdg-open"", url])
+855:         if wait:
+856:             return c.wait()",n
+https://github.com/pallets/click,src/click/decorators.py,207,bandit,B101,low,Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.,"205:         func = name
+206:         name = None
+207:         assert cls is None, ""Use 'command(cls=cls)(callable)' to specify a class.""
+208:         assert not attrs, ""Use 'command(**kwargs)(callable)' to provide arguments.""
+209: ",y
+https://github.com/pallets/click,src/click/core.py,2456,bandit,B101,low,Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.,"2454:             with ctx:
+2455:                 cmd_name, cmd, args = self.resolve_command(ctx, args)
+2456:                 assert cmd is not None
+2457:                 ctx.invoked_subcommand = cmd_name
+2458:                 super().invoke(ctx)",n
+https://github.com/pallets/click,src/click/_winconsole.py,204,bandit,B110,low,"Try, Except, Pass detected.","202:         try:
+203:             self.flush()
+204:         except Exception:
+205:             pass
+206:         return self.buffer.write(x)",n
+https://github.com/pallets/click,src/click/testing.py,610,bandit,B110,low,"Try, Except, Pass detected.","608:                     try:
+609:                         del os.environ[key]
+610:                     except Exception:
+611:                         pass
+612:                 else:",n
+https://github.com/pallets/click,src/click/core.py,814,bandit,B101,low,Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.,"812: 
+813:         # Assert to make the type checker happy.
+814:         assert self.default_map is not None
+815:         value = self.default_map[name]
+816: ",n
+https://github.com/pallets/click,src/click/_termui_impl.py,830,bandit,B606,low,Starting a process without a shell.,"828:         else:
+829:             try:
+830:                 os.startfile(url)  # type: ignore[attr-defined]
+831:             except OSError:
+832:                 return 127",n
+https://github.com/encode/httpx,httpx/_config.py,97,bandit,B101,low,Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.,"95:         if isinstance(timeout, Timeout):
+96:             # Passed as a single explicit Timeout.
+97:             assert connect is UNSET
+98:             assert read is UNSET
+99:             assert write is UNSET",n
+https://github.com/encode/httpx,httpx/__init__.py,82,ruff,F405,medium,"`RequestNotRead` may be undefined, or defined from star imports","80:     ""Request"",
+81:     ""RequestError"",
+82:     ""RequestNotRead"",
+83:     ""Response"",
+84:     ""ResponseNotRead"",",n
+https://github.com/encode/httpx,httpx/_models.py,1201,bandit,B101,low,Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.,"1199:             args.append(domain)
+1200:         if path is not None:
+1201:             assert domain is not None
+1202:             args.append(path)
+1203:         self.jar.clear(*args)",n
+https://github.com/encode/httpx,httpx/_transports/asgi.py,181,bandit,B101,low,Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.,"179:                 response_headers = {}
+180: 
+181:         assert response_complete.is_set()
+182:         assert status_code is not None
+183:         assert response_headers is not None",n
+https://github.com/encode/httpx,tests/models/test_requests.py,219,bandit,B301,medium,"Pickle and modules that wrap it can be unsafe when used to deserialize untrusted data, possible security issue.","217: 
+218:     request = httpx.Request(""POST"", ""http://example.org"", content=content())
+219:     pickle_request = pickle.loads(pickle.dumps(request))
+220:     with pytest.raises(httpx.RequestNotRead):
+221:         pickle_request.content  # noqa: B018",n
+https://github.com/encode/httpx,tests/client/test_auth.py,518,secrets,hardcoded-password,high,Looks like a hardcoded credential; load it from the environment instead,"516: async def test_digest_auth_qop_must_be_auth_or_auth_int() -> None:
+517:     url = ""https://example.org/""
+518:     auth = httpx.DigestAuth(username=""user"", password=""password123"")
+519:     app = DigestApp(qop=""not-auth"")
+520: ",n
+https://github.com/encode/httpx,httpx/_transports/default.py,252,bandit,B101,low,Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.,"250:             resp = self._pool.handle_request(req)
+251: 
+252:         assert isinstance(resp.stream, typing.Iterable)
+253: 
+254:         return Response(",n
+https://github.com/encode/httpx,httpx/__init__.py,90,ruff,F405,medium,"`Timeout` may be undefined, or defined from star imports","88:     ""StreamError"",
+89:     ""SyncByteStream"",
+90:     ""Timeout"",
+91:     ""TimeoutException"",
+92:     ""TooManyRedirects"",",n
+https://github.com/encode/httpx,httpx/__init__.py,83,ruff,F405,medium,"`Response` may be undefined, or defined from star imports","81:     ""RequestError"",
+82:     ""RequestNotRead"",
+83:     ""Response"",
+84:     ""ResponseNotRead"",
+85:     ""stream"",",n
+https://github.com/encode/httpx,httpx/__init__.py,3,ruff,F403,medium,`from ._auth import *` used; unable to detect undefined names,"1: from .__version__ import __description__, __title__, __version__
+2: from ._api import *
+3: from ._auth import *
+4: from ._client import *
+5: from ._config import *",n
+https://github.com/encode/httpx,httpx/_transports/__init__.py,13,ruff,F405,medium,"`MockTransport` may be undefined, or defined from star imports","11:     ""AsyncHTTPTransport"",
+12:     ""HTTPTransport"",
+13:     ""MockTransport"",
+14:     ""WSGITransport"",
+15: ]",n
+https://github.com/encode/httpx,httpx/__init__.py,53,ruff,F405,medium,"`FunctionAuth` may be undefined, or defined from star imports","51:     ""delete"",
+52:     ""DigestAuth"",
+53:     ""FunctionAuth"",
+54:     ""get"",
+55:     ""head"",",n
+https://github.com/encode/httpx,tests/test_auth.py,15,bandit,B106,low,Possible hardcoded password: 'pass',"13: 
+14: def test_basic_auth():
+15:     auth = httpx.BasicAuth(username=""user"", password=""pass"")
+16:     request = httpx.Request(""GET"", ""https://www.example.com"")
+17: ",n
+https://github.com/encode/httpx,httpx/_client.py,1732,bandit,B101,low,Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.,"1730:             response = await transport.handle_async_request(request)
+1731: 
+1732:         assert isinstance(response.stream, AsyncByteStream)
+1733:         response.request = request
+1734:         response.stream = BoundAsyncStream(",n
+https://github.com/encode/httpx,httpx/_decoders.py,181,bandit,B101,low,Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.,"179: 
+180:     def decode(self, data: bytes) -> bytes:
+181:         assert zstandard is not None
+182:         self.seen_data = True
+183:         output = io.BytesIO()",n
+https://github.com/psf/requests,src/requests/adapters.py,666,ruff,B904,low,"Within an `except` clause, raise exceptions with `raise ... from err` or `raise ... from None` to distinguish them from errors in exception handling","664:             )
+665:         except LocationValueError as e:
+666:             raise InvalidURL(e, request=request)
+667: 
+668:         self.cert_verify(conn, request.url, verify, cert)",y
+https://github.com/psf/requests,src/requests/compat.py,81,ruff,E402,low,Module level import not at top of file,"79: 
+80: # Keep OrderedDict for backwards compatibility.
+81: from collections import OrderedDict
+82: from collections.abc import Callable, Mapping, MutableMapping
+83: from http import cookiejar as cookielib",n
+https://github.com/psf/requests,src/requests/compat.py,99,ruff,F401,medium,`urllib.parse.urlsplit` imported but unused,"97:     urljoin,
+98:     urlparse,
+99:     urlsplit,
+100:     urlunparse,
+101: )",n
+https://github.com/psf/requests,tests/test_requests.py,769,bandit,B113,medium,Call to requests without timeout,"767:             url = httpbin(""digest-auth"", ""auth"", ""user"", ""pass"", authtype)
+768:             auth = HTTPDigestAuth(""user"", ""pass"")
+769:             r = requests.get(url)
+770:             assert r.cookies[""fake""] == ""fake_value""
+771: ",n
+https://github.com/psf/requests,src/requests/api.py,54,ruff,E501,low,Line too long (96 > 88),"52:             the server's TLS certificate, or a string, in which case it must be a path
+53:             to a CA bundle to use. Defaults to ``True``.
+54:     :param stream: (optional) if ``False``, the response content will be immediately downloaded.
+55:     :param cert: (optional) if String, path to ssl client cert file (.pem). If Tuple, ('cert', 'key') pair.
+56:     :return: :class:`Response <Response>` object",n
+https://github.com/psf/requests,tests/test_requests.py,1027,bandit,B113,medium,Call to requests without timeout,"1025: 
+1026:     def test_http_with_certificate(self, httpbin):
+1027:         r = requests.get(httpbin(), cert=""."")
+1028:         assert r.status_code == 200
+1029: ",n
+https://github.com/psf/requests,src/requests/utils.py,645,ruff,B028,low,No explicit `stacklevel` keyword argument found,"643:     :rtype: str
+644:     """"""
+645:     warnings.warn(
+646:         (
+647:             ""In requests 3.0, get_unicode_from_response will be removed. For """,y
+https://github.com/psf/requests,tests/test_requests.py,893,bandit,B113,medium,Call to requests without timeout,"891:         assert post2.status_code == 200
+892: 
+893:         post4 = requests.post(url, data='[{""some"": ""json""}]')
+894:         assert post4.status_code == 200
+895: ",n
+https://github.com/psf/requests,src/requests/models.py,526,ruff,E501,low,Line too long (89 > 88),"524:         # In general, we want to try IDNA encoding the hostname if the string contains
+525:         # non-ASCII characters. This allows users to automatically get the correct IDNA
+526:         # behaviour. For strings containing only ASCII characters, we need to also verify
+527:         # it doesn't start with a wildcard (*), before allowing the unencoded hostname.
+528:         if not unicode_is_ascii(host):",n
+https://github.com/psf/requests,src/requests/adapters.py,740,ruff,B904,low,"Within an `except` clause, raise exceptions with `raise ... from err` or `raise ... from None` to distinguish them from errors in exception handling","738:             if isinstance(e, _SSLError):
+739:                 # This branch is for urllib3 versions earlier than v1.22
+740:                 raise SSLError(e, request=request)
+741:             elif isinstance(e, ReadTimeoutError):
+742:                 raise ReadTimeout(e, request=request)",y
+https://github.com/psf/requests,tests/test_requests.py,2231,bandit,B113,medium,Call to requests without timeout,"2229: 
+2230:     def test_response_json_when_content_is_None(self, httpbin):
+2231:         r = requests.get(httpbin(""/status/204""))
+2232:         # Make sure r.content is None
+2233:         r.status_code = 0",n
+https://github.com/psf/requests,tests/test_requests.py,89,ruff,B018,low,Found useless attribute access. Either assign it to a variable or remove it.,"87:     def test_entry_points(self):
+88:         requests.session
+89:         requests.session().get
+90:         requests.session().head
+91:         requests.get",n
+https://github.com/psf/requests,tests/test_requests.py,1094,bandit,B113,medium,Call to requests without timeout,"1092:             f.write(""named temp file contents\n"")
+1093:             f.seek(0)
+1094:             r = requests.post(
+1095:                 httpbin(""post""),
+1096:                 files={""file"": f},",n
+https://github.com/psf/requests,src/requests/__init__.py,171,ruff,E402,low,Module level import not at top of file,"169:     __version__,
+170: )
+171: from .api import delete, get, head, options, patch, post, put, request
+172: from .exceptions import (
+173:     ConnectionError,",n
+https://github.com/psf/requests,tests/test_requests.py,2918,bandit,B113,medium,Call to requests without timeout,"2916:         r3 = requests.codes.get(""UNORDERED"")
+2917:         r4 = requests.codes.get(""unordered"")
+2918:         r5 = requests.codes.get(""UNORDERED_COLLECTION"")
+2919:         r6 = requests.codes.get(""unordered_collection"")
+2920: ",n
+https://github.com/pallets/flask,tests/test_reqctx.py,38,bandit,B110,low,"Try, Except, Pass detected.","36:     try:
+37:         raise Exception(""dummy"")
+38:     except Exception:
+39:         pass
+40: ",n
+https://github.com/pallets/flask,src/flask/debughelpers.py,59,bandit,B101,low,Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.,"57:     def __init__(self, request: Request) -> None:
+58:         exc = request.routing_exception
+59:         assert isinstance(exc, RequestRedirect)
+60:         buf = [
+61:             f""A request was sent to '{request.url}', but routing issued""",n
+https://github.com/pallets/flask,tests/test_basic.py,1902,bandit,B201,high,"A Flask app appears to be run with debug=True, which exposes the Werkzeug debugger and allows the execution of arbitrary code.","1900:     monkeypatch.setattr(werkzeug.serving, ""run_simple"", run_simple_mock)
+1901:     hostname, port = ""localhost"", 8000
+1902:     app.run(hostname, port, debug=True)
+1903:     assert rv[""result""] == f""running on {hostname}:{port} ...""
+1904: ",n
+https://github.com/pallets/flask,tests/test_basic.py,827,bandit,B110,low,"Try, Except, Pass detected.","825:         try:
+826:             raise TypeError()
+827:         except Exception:
+828:             pass
+829: ",n
+https://github.com/pallets/flask,src/flask/app.py,210,bandit,B105,low,Possible hardcoded password: 'None',"208:         ""PROPAGATE_EXCEPTIONS"": None,
+209:         ""SECRET_KEY"": None,
+210:         ""SECRET_KEY_FALLBACKS"": None,
+211:         ""PERMANENT_SESSION_LIFETIME"": timedelta(days=31),
+212:         ""USE_X_SENDFILE"": False,",n
+https://github.com/pallets/flask,tests/test_appctx.py,66,bandit,B110,low,"Try, Except, Pass detected.","64:     try:
+65:         raise Exception(""dummy"")
+66:     except Exception:
+67:         pass
+68: ",n
+https://github.com/pallets/flask,src/flask/sansio/scaffold.py,713,bandit,B101,low,Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.,"711:     function.  This always is the function name.
+712:     """"""
+713:     assert view_func is not None, ""expected view func if endpoint is not provided.""
+714:     return view_func.__name__
+715: ",n
+https://github.com/pallets/flask,examples/tutorial/tests/test_auth.py,13,bandit,B105,low,Possible hardcoded password: 'a',"11: 
+12:     # test that successful registration redirects to the login page
+13:     response = client.post(""/auth/register"", data={""username"": ""a"", ""password"": ""a""})
+14:     assert response.headers[""Location""] == ""/auth/login""
+15: ",n
+https://github.com/pallets/flask,tests/test_config.py,112,bandit,B105,low,Possible hardcoded password: 'config',"110: def test_config_from_mapping():
+111:     app = flask.Flask(__name__)
+112:     app.config.from_mapping({""SECRET_KEY"": ""config"", ""TEST_KEY"": ""foo""})
+113:     common_object_test(app)
+114: ",n
+https://github.com/pallets/flask,src/flask/config.py,209,bandit,B102,medium,Use of exec detected.,"207:         try:
+208:             with open(filename, mode=""rb"") as config_file:
+209:                 exec(compile(config_file.read(), filename, ""exec""), d.__dict__)
+210:         except OSError as e:
+211:             if silent and e.errno in (errno.ENOENT, errno.EISDIR, errno.ENOTDIR):",y
+https://github.com/pallets/flask,src/flask/json/tag.py,188,bandit,B704,medium,Potential XSS with ``markupsafe.Markup`` detected. Do not use ``Markup`` on untrusted data.,"186: 
+187:     def to_python(self, value: t.Any) -> t.Any:
+188:         return Markup(value)
+189: 
+190: ",y
+https://github.com/pallets/flask,src/flask/app.py,209,bandit,B105,low,Possible hardcoded password: 'None',"207:         ""TESTING"": False,
+208:         ""PROPAGATE_EXCEPTIONS"": None,
+209:         ""SECRET_KEY"": None,
+210:         ""SECRET_KEY_FALLBACKS"": None,
+211:         ""PERMANENT_SESSION_LIFETIME"": timedelta(days=31),",n
+https://github.com/pallets/flask,tests/test_config.py,124,secrets,hardcoded-password,high,Looks like a hardcoded credential; load it from the environment instead,"122: 
+123:     app = flask.Flask(__name__)
+124:     app.config.from_mapping(SECRET_KEY=""config"", TEST_KEY=""foo"", skip_key=""skip"")
+125:     common_object_test(app)
+126: ",n
+https://github.com/pallets/flask,tests/static/config.toml,2,secrets,hardcoded-password,high,Looks like a hardcoded credential; load it from the environment instead,"1: TEST_KEY=""foo""
+2: SECRET_KEY=""config""",n
+https://github.com/pallets/flask,src/flask/cli.py,1022,bandit,B307,medium,Use of possibly insecure function - consider using safer ast.literal_eval.,"1020:     if startup and os.path.isfile(startup):
+1021:         with open(startup) as f:
+1022:             eval(compile(f.read(), startup, ""exec""), ctx)
+1023: 
+1024:     ctx.update(current_app.make_shell_context())",y
+https://github.com/tiangolo/fastapi,fastapi/security/oauth2.py,222,ruff,E501,low,Line too long (102 > 88),"220:     client_id: optional string. OAuth2 recommends sending the client_id and client_secret (if any)
+221:         using HTTP Basic auth, as: client_id:client_secret
+222:     client_secret: optional string. OAuth2 recommends sending the client_id and client_secret (if any)
+223:         using HTTP Basic auth, as: client_id:client_secret
+224:     """"""",n
+https://github.com/tiangolo/fastapi,tests/test_security_oauth2.py,38,ruff,B008,low,"Do not perform function call `Depends` in parameter defaults; instead, perform the call within the function, or read the default from a module-level singleton variable","36: @app.get(""/users/me"")
+37: # Here we use string annotations to test them
+38: def read_current_user(current_user: ""User"" = Depends(get_current_user)):
+39:     return current_user
+40: ",n
+https://github.com/tiangolo/fastapi,scripts/playwright/cookie_param_models/image01.py,26,bandit,B607,low,Starting a process with a partial executable path,"24: 
+25: 
+26: process = subprocess.Popen(
+27:     [""fastapi"", ""run"", ""docs_src/cookie_param_models/tutorial001.py""]
+28: )",n
+https://github.com/tiangolo/fastapi,docs_src/security/tutorial005_non_an.py,152,ruff,B008,low,"Do not perform function call `Depends` in parameter defaults; instead, perform the call within the function, or read the default from a module-level singleton variable","150: @app.post(""/token"")
+151: async def login_for_access_token(
+152:     form_data: OAuth2PasswordRequestForm = Depends(),
+153: ) -> Token:
+154:     user = authenticate_user(fake_users_db, form_data.username, form_data.password)",n
+https://github.com/tiangolo/fastapi,fastapi/openapi/utils.py,234,bandit,B101,low,Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.,"232:     if not body_field:
+233:         return None
+234:     assert isinstance(body_field, ModelField)
+235:     body_schema = get_schema_from_model_field(
+236:         field=body_field,",n
+https://github.com/tiangolo/fastapi,docs_src/header_params/tutorial003_non_an.py,7,ruff,B008,low,"Do not perform function call `Header` in parameter defaults; instead, perform the call within the function, or read the default from a module-level singleton variable","5: 
+6: @app.get(""/items/"")
+7: async def read_items(x_token: list[str] | None = Header(default=None)):
+8:     return {""X-Token values"": x_token}",n
+https://github.com/tiangolo/fastapi,tests/test_param_include_in_schema.py,179,ruff,E501,low,Line too long (94 > 88),"177:                                     ""application/json"": {
+178:                                         ""schema"": {
+179:                                             ""$ref"": ""#/components/schemas/HTTPValidationError""
+180:                                         }
+181:                                     }",n
+https://github.com/tiangolo/fastapi,tests/test_include_router_defaults_overrides.py,5903,ruff,E501,low,Line too long (110 > 88),"5901:                                                     ""application/json"": {
+5902:                                                         ""schema"": {
+5903:                                                             ""$ref"": ""#/components/schemas/HTTPValidationError""
+5904:                                                         }
+5905:                                                     }",n
+https://github.com/tiangolo/fastapi,tests/test_response_model_as_return_annotation.py,372,bandit,B105,low,Possible hardcoded password: 'secret',"370:         ""name"": ""John"",
+371:         ""surname"": ""Doe"",
+372:         ""password_hash"": ""secret"",
+373:     }
+374: ",n
+https://github.com/tiangolo/fastapi,tests/test_async_dependency_cleanup.py,44,ruff,B008,low,"Do not perform function call `Depends` in parameter defaults; instead, perform the call within the function, or read the default from a module-level singleton variable","42: 
+43:     @app.get(""/"")
+44:     async def endpoint(_=Depends(dependency, scope=scope)):
+45:         entered.set()
+46:         if cancel_during == ""endpoint"":",n
+https://github.com/tiangolo/fastapi,docs_src/websockets_/tutorial002.py,26,ruff,E501,low,Line too long (107 > 88),"24:         <form action="""" onsubmit=""sendMessage(event)"">
+25:             <label>Item ID: <input type=""text"" id=""itemId"" autocomplete=""off"" value=""foo""/></label>
+26:             <label>Token: <input type=""text"" id=""token"" autocomplete=""off"" value=""some-key-token""/></label>
+27:             <button onclick=""connect(event)"">Connect</button>
+28:             <hr>",n
+https://github.com/tiangolo/fastapi,tests/test_fastapi_cli.py,11,bandit,B603,low,subprocess call - check for execution of untrusted input.,"9: 
+10: def test_fastapi_cli():
+11:     result = subprocess.run(
+12:         [
+13:             sys.executable,",n
+https://github.com/tiangolo/fastapi,tests/test_include_router_defaults_overrides.py,6412,ruff,E501,low,Line too long (99 > 88),"6410:                         ""tags"": [""level3a"", ""level3b"", ""level4a"", ""level4b""],
+6411:                         ""summary"": ""Path5 Default Router4 Override"",
+6412:                         ""operationId"": ""path5_default_router4_override_level3_level4_default5_get"",
+6413:                         ""parameters"": [
+6414:                             {",n
+https://github.com/tiangolo/fastapi,tests/test_application.py,682,ruff,E501,low,Line too long (95 > 88),"680:                         },
+681:                         ""summary"": ""Get Path Param Lt Int"",
+682:                         ""operationId"": ""get_path_param_lt_int_path_param_lt_int__item_id__get"",
+683:                         ""parameters"": [
+684:                             {",n
+https://github.com/tiangolo/fastapi,tests/test_sub_callbacks.py,137,ruff,E501,low,Line too long (98 > 88),"135:                                         ""application/json"": {
+136:                                             ""schema"": {
+137:                                                 ""$ref"": ""#/components/schemas/HTTPValidationError""
+138:                                             }
+139:                                         }",n
+https://github.com/scrapy/scrapy,scrapy/core/_http2/stream.py,455,ruff,E501,low,Line too long (96 > 88),"453:         # We do not check for Content-Length or Transfer-Encoding in response headers
+454:         # and add `partial` flag as in HTTP/1.1 as 'A request or response that includes
+455:         # a payload body can include a content-length header field' (RFC 7540 - Section 8.1.2.6)
+456: 
+457:         # NOTE: Order of handling the events is important here",n
+https://github.com/scrapy/scrapy,scrapy/core/downloader/handlers/_aiohttp.py,251,bandit,B101,low,Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.,"249: 
+250:     def _log_tls_info(self, response: _ClientResponse, request: Request) -> None:
+251:         assert response._ssl_object is not None
+252:         _log_sslobj_debug_info(response._ssl_object)
+253: ",n
+https://github.com/scrapy/scrapy,scrapy/spiders/__init__.py,336,ruff,E402,low,Module level import not at top of file,"334: from scrapy.spiders.crawl import CrawlSpider, Rule
+335: from scrapy.spiders.feed import CSVFeedSpider, XMLFeedSpider
+336: from scrapy.spiders.sitemap import SitemapSpider
+337: 
+338: __all__ = [",n
+https://github.com/scrapy/scrapy,tests/test_pipelines.py,503,ruff,E501,low,Line too long (103 > 88),"501:     @coroutine_test
+502:     async def test_deprecated_spider_arg_without_crawler(self) -> None:
+503:         """"""The first instance passed to a deprecated method is used. Mismatched ones raise an error.""""""
+504:         with pytest.warns(
+505:             ScrapyDeprecationWarning,",n
+https://github.com/scrapy/scrapy,scrapy/http/response/text.py,203,bandit,B101,low,Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.,"201:         if self._meta_refresh is _UNSET:
+202:             self._read_html_metadata()
+203:         assert self._meta_refresh is not _UNSET
+204:         return self._meta_refresh
+205: ",n
+https://github.com/scrapy/scrapy,scrapy/core/downloader/handlers/ftp.py,97,bandit,B101,low,Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.,"95:             self._exceeded_maxsize = True
+96:             self.body.truncate(0)
+97:             assert self.transport
+98:             self.transport.loseConnection()
+99:         elif (",n
+https://github.com/scrapy/scrapy,tests/test_commands.py,330,ruff,E501,low,Line too long (93 > 88),"328:         self, msg: str, proj_path: Path, *args: str
+329:     ) -> None:
+330:         """"""The command uses the expected *CrawlerProcess, the spider fails to use asyncio.""""""
+331:         _, _, err = proc(self.name, *args, cwd=proj_path)
+332:         assert msg in err",n
+https://github.com/scrapy/scrapy,scrapy/extensions/remote_control.py,167,bandit,B101,low,Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.,"165: 
+166:             job_path = job_files_dir(self._crawler.settings) / new_job_file_name()
+167:             assert self._crawler.spider
+168:             # we create the job file after starting the HTTP server
+169:             write_job_file(",n
+https://github.com/scrapy/scrapy,scrapy/core/scheduler.py,91,ruff,E501,low,Line too long (113 > 88),"89:     plays a great part in determining the order in which those requests are downloaded. See :ref:`request-order`.
+90: 
+91:     The methods defined in this class constitute the minimal interface that the Scrapy engine will interact with.
+92:     """"""
+93: ",n
+https://github.com/scrapy/scrapy,scrapy/utils/misc.py,306,ruff,E501,low,Line too long (98 > 88),"304:         warnings.warn(
+305:             f'Unable to determine whether or not ""{callable_name}"" is a generator with a return value. '
+306:             ""This will not prevent your code from working, but it prevents Scrapy from detecting ""
+307:             f'potential issues in your implementation of ""{callable_name}"". Please, report this in the '
+308:             ""Scrapy issue tracker (https://github.com/scrapy/scrapy/issues), """,n
+https://github.com/scrapy/scrapy,tests/test_utils_datatypes.py,287,ruff,E501,low,Line too long (96 > 88),"285: 
+286:     def test_set(self):
+287:         """"""Anything that is not in the supplied sequence will evaluate as 'in' the container.""""""
+288:         seq = {-3, ""test"", 1.1}
+289:         d = SequenceExclude(seq)",n
+https://github.com/scrapy/scrapy,tests/test_downloadermiddleware_httpcache.py,608,ruff,E501,low,Line too long (90 > 88),"606:                 },
+607:             ),
+608:             # Firefox - Set one year maxage to permanent redirects missing expiration info
+609:             (300, {}),
+610:             (301, {}),",n
+https://github.com/scrapy/scrapy,tests/AsyncCrawlerProcess/caching_hostname_resolver.py,9,ruff,E501,low,Line too long (90 > 88),"7: class CachingHostnameResolverSpider(scrapy.Spider):
+8:     """"""
+9:     Finishes in a finite amount of time (does not hang indefinitely in the DNS resolution)
+10:     """"""
+11: ",n
+https://github.com/scrapy/scrapy,scrapy/core/scheduler.py,354,ruff,E501,low,Line too long (96 > 88),"352: 
+353:         :param logunser: A boolean that indicates whether or not unserializable requests should be logged.
+354:                         The value for the :setting:`SCHEDULER_DEBUG` setting is used by default.
+355:         :type logunser: bool
+356: ",n
+https://github.com/scrapy/scrapy,extras/upgrade-ci-pins.py,161,bandit,B603,low,subprocess call - check for execution of untrusted input.,"159:     # the Python version of .readthedocs.yml to the latest one that Read the
+160:     # Docs supports.
+161:     subprocess.run(
+162:         [""pre-commit"", ""run"", ""sphinx-scrapy"", ""--all-files""],  # noqa: S607
+163:         check=False,",n
+https://github.com/we45/Vulnerable-Flask-App,tests/e2e_zap.py,18,bandit,B501,high,"Call to requests with verify=False disabling SSL certificate checks, security issue.","16: 
+17: login = requests.post(target_url + '/login',
+18:                       proxies=proxies, json=auth_dict, verify=False)
+19: 
+20: ",n
+https://github.com/we45/Vulnerable-Flask-App,app/app.py,261,bandit,B608,medium,Possible SQL injection vector through string-based query construction.,"259:                     search_term = content['search']
+260:                     print(search_term)
+261:                     str_query = ""SELECT first_name, last_name, username FROM customer WHERE username = '%s';"" % search_term
+262:                     # mycust = Customer.query.filter_by(username = search_term).first()
+263:                     # return jsonify({'Customer': mycust.username, 'First Name': mycust.first_name}),200",y
+https://github.com/we45/Vulnerable-Flask-App,tests/e2e_zap.py,74,ruff,E501,low,Line too long (115 > 88),"72: now = datetime.datetime.now().strftime(""%m/%d/%Y"")
+73: alert_severity = 't;t;t;t'  # High;Medium;Low;Info
+74: # CWEID;#WASCID;Description;Other Info;Solution;Reference;Request Header;Response Header;Request Body;Response Body
+75: alert_details = 't;t;t;t;t;t;f;f;f;f'
+76: source_info = 'Vulnerability Report for Flask_API;Abhay Bhargav;API Team;{};{};v1;v1;API Scan Report'.format(",n
+https://github.com/we45/Vulnerable-Flask-App,app/app.py,235,ruff,E501,low,Line too long (100 > 88),"233:                     customer_dict = {'id': customer_record.id, 'firstname': customer_record.first_name,
+234:                                  'lastname': customer_record.last_name, 'email': customer_record.email,
+235:                                  'cc_num': customer_record.ccn, 'username': customer_record.username
+236:                                 }
+237:                     return jsonify(customer_dict),200",n
+https://github.com/we45/Vulnerable-Flask-App,tests/e2e_zap.py,45,bandit,B501,high,"Call to requests with verify=False disabling SSL certificate checks, security issue.","43:     search = {'search': 'dleon'}
+44:     search_customer_username = requests.post(
+45:         target_url + '/search', json=search, proxies=proxies, headers=auth_header, verify=False)
+46:     if search_customer_username.status_code == 200:
+47:         print(""Search Customer POST Response"")",n
+https://github.com/we45/Vulnerable-Flask-App,app/app.py,184,ruff,E501,low,Line too long (213 > 88),"182:         auth_user = User.query.filter_by(username = username, password = password).first()
+183:         if auth_user:
+184:             auth_token = jwt.encode({'user': username, 'exp': get_exp_date(), 'nbf': datetime.datetime.utcnow(), 'iss': 'we45', 'iat': datetime.datetime.utcnow()}, app.config['SECRET_KEY_HMAC'], algorithm='HS256')
+185:             resp = Response(json.dumps({'Authenticated': True, ""User"": username}))
+186:             #resp.set_cookie('SESSIONID', auth_token)",n
+https://github.com/we45/Vulnerable-Flask-App,tests/e2e_zap.py,28,bandit,B113,medium,Call to requests without timeout,"26:     # GET Customer by ID
+27: 
+28:     get_cust_id = requests.get(
+29:         target_url + '/get/2', proxies=proxies, headers=auth_header, verify=False)
+30:     if get_cust_id.status_code == 200:",n
+https://github.com/we45/Vulnerable-Flask-App,tests/e2e_zap.py,17,bandit,B113,medium,Call to requests without timeout,"15: auth_dict = {'username': 'admin', 'password': 'admin123'}
+16: 
+17: login = requests.post(target_url + '/login',
+18:                       proxies=proxies, json=auth_dict, verify=False)
+19: ",n
+https://github.com/we45/Vulnerable-Flask-App,app/app.py,319,bandit,B311,low,Standard pseudo-random generators are not suitable for security/cryptographic purposes.,"317:     if request.method == ""POST"":
+318:         f = request.files['file']
+319:         rand = random.randint(1, 100)
+320:         fname = secure_filename(f.filename)
+321:         fname = str(rand) + fname  # change file name",n
+https://github.com/we45/Vulnerable-Flask-App,app/app.py,1,ruff,E501,low,Line too long (110 > 88),"1: from flask import session, Flask, jsonify, request, Response, render_template, render_template_string, url_for
+2: from flask_sqlalchemy import SQLAlchemy
+3: import jwt",n
+https://github.com/we45/Vulnerable-Flask-App,tests/e2e_zap.py,76,ruff,E501,low,Line too long (109 > 88),"74: # CWEID;#WASCID;Description;Other Info;Solution;Reference;Request Header;Response Header;Request Body;Response Body
+75: alert_details = 't;t;t;t;t;t;f;f;f;f'
+76: source_info = 'Vulnerability Report for Flask_API;Abhay Bhargav;API Team;{};{};v1;v1;API Scan Report'.format(
+77:     now, now)
+78: path = getcwd() + ""/zap-report.json""",n
+https://github.com/we45/Vulnerable-Flask-App,app/app.py,86,ruff,E501,low,Line too long (129 > 88),"84: def verify_jwt(token):
+85:     try:
+86:         decoded = jwt.decode(token, app.config['SECRET_KEY_HMAC'], verify=True, issuer = 'we45', leeway=10, algorithms=['HS256'])
+87:         print(""JWT Token from API: {0}"".format(decoded))
+88:         return True",n
+https://github.com/we45/Vulnerable-Flask-App,app/app.py,305,ruff,E501,low,Line too long (94 > 88),"303:         document = Document(file_path)
+304:         for para in document.paragraphs:
+305:             print (para.text)  # '\n\n'.join([para.text for paragraph in document.paragraphs])
+306: 
+307:     # return ""file uploaded successfully""",n
+https://github.com/we45/Vulnerable-Flask-App,app/app.py,263,ruff,E501,low,Line too long (104 > 88),"261:                     str_query = ""SELECT first_name, last_name, username FROM customer WHERE username = '%s';"" % search_term
+262:                     # mycust = Customer.query.filter_by(username = search_term).first()
+263:                     # return jsonify({'Customer': mycust.username, 'First Name': mycust.first_name}),200
+264: 
+265:                     search_query = db.engine.execute(str_query)",n
+https://github.com/we45/Vulnerable-Flask-App,app/app.py,182,ruff,E501,low,Line too long (90 > 88),"180:         username = content['username']
+181:         password = content['password']
+182:         auth_user = User.query.filter_by(username = username, password = password).first()
+183:         if auth_user:
+184:             auth_token = jwt.encode({'user': username, 'exp': get_exp_date(), 'nbf': datetime.datetime.utcnow(), 'iss': 'we45', 'iat': datetime.datetime.utcnow()}, app.config['SECRET_KEY_HMAC'], algorithm='HS256')",n
+https://github.com/stamparm/DSVW,tests/test_regressions.py,98,ruff,E501,low,Line too long (115 > 88),"96:         self.assertIn(""<td>dricci</td>"", server.get(""/?id=2&id[]=99"").body)
+97: 
+98:     def test_repeated_parameters_are_still_joined(self):               # HTTP parameter pollution must keep working
+99:         self.assertIn(""Welcome <b>admin</b>"", server.get(""/login?username=admin&password=%27%2F*&password=*%2FOR%2F*&password=*%2F%271%27%2F*&password=*%2FLIKE%2F*&password=*%2F%271"").body)
+100: ",n
+https://github.com/stamparm/DSVW,tests/test_regressions.py,190,ruff,E501,low,Line too long (147 > 88),"188: 
+189:     def test_local_entity_expansion_still_works(self):
+190:         response = server.get(""/?xml=%s"" % urllib.parse.quote('<!DOCTYPE x [<!ENTITY e SYSTEM ""file:///etc/hostname"">]><root>&e;</root>', safe=""""))
+191:         self.assertEqual(200, response.code, response.body[:400])
+192:         self.assertIn(""<root>"", response.body)",n
+https://github.com/stamparm/DSVW,tests/test_regressions.py,313,ruff,E501,low,Line too long (159 > 88),"311:         self.assertEqual([200, 200], [results[index].code for index in sorted(results)])
+312:         server.get(""/?v=AFTER-RFI-MARKER"")
+313:         self.assertTrue(wait_for(lambda: ""[i] GET /?v=AFTER-RFI-MARKER"" in server.output()), ""server stopped logging to stdout:\n%s"" % server.output()[-1500:])
+314: 
+315: ",n
+https://github.com/stamparm/DSVW,dsvw.py,84,ruff,E731,low,"Do not assign a `lambda` expression, use a `def`","82: 
+83: class ThreadingServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
+84:     server_bind = lambda self: (self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1), http.server.HTTPServer.server_bind(self))
+85: 
+86: if __name__ == ""__main__"":",n
+https://github.com/stamparm/DSVW,dsvw.py,40,ruff,E501,low,Line too long (93 > 88),"38:                     start, _ = time.time(), ""<br>"".join(""#"" * int(params[""size""]) for _ in range(int(params[""size""])))
+39:                     content += ""<b>Time required</b> (to 'resize image' to %dx%d): %.6f seconds%s"" % (int(params[""size""]), int(params[""size""]), time.time() - start, HTML_POSTFIX)
+40:                 elif ""comment"" in params or re.search(r""(?:\A|[?&])comment=(?:&|\Z)"", query):
+41:                     if ""comment"" in params:
+42:                         cursor.execute(""INSERT INTO comments VALUES(NULL, '%s', '%s')"" % (params[""comment""], time.ctime()))",n
+https://github.com/stamparm/DSVW,tests/fixture.py,52,ruff,E501,low,Line too long (132 > 88),"50:         elif path == ""/slow.py"":
+51:             self._respond(200, SLOW_PROGRAM % self.slow_delay)
+52:         elif path == ""/ua-guard.py"":                                    # mimics hosts (e.g. pastebin.com) rejecting 'Python-urllib'
+53:             self._respond(200, RFI_PROGRAM) if agent.startswith(""Mozilla/"") else self._respond(403, ""Forbidden\n"")
+54:         elif path == ""/ua-guard.txt"":",n
+https://github.com/stamparm/DSVW,tests/test_regressions.py,340,ruff,E501,low,Line too long (96 > 88),"338: 
+339:     def test_insert_still_reports_success(self):
+340:         self.assertIn(""Thank you for leaving the comment"", server.get(""/?comment=another"").body)
+341: 
+342: ",n
+https://github.com/stamparm/DSVW,tests/test_regressions.py,319,ruff,E501,low,Line too long (134 > 88),"317:     def test_json_endpoint_is_served_as_json(self):
+318:         response = server.get(""/users.json"")
+319:         self.assertTrue(response.headers.get(""Content-Type"", """").startswith(""application/json""), response.headers.get(""Content-Type""))
+320: 
+321:     def test_jsonp_endpoint_is_served_as_javascript(self):",n
+https://github.com/stamparm/DSVW,tests/test_regressions.py,571,ruff,E501,low,Line too long (96 > 88),"569:             with self.subTest(page=page):
+570:                 body = server.get(page).body
+571:                 self.assertEqual(1, body.count(""Powered by""), ""footer must appear exactly once"")
+572:                 self.assertTrue(body.rstrip().endswith(""</html>""))
+573: ",n
+https://github.com/stamparm/DSVW,dsvw.py,46,ruff,E501,low,Line too long (291 > 88),"44:                     else:
+45:                         cursor.execute(""SELECT id, comment, time FROM comments"")
+46:                         content += ""<div><span>Comment(s):</span></div><table><thead><tr><th>id</th><th>comment</th><th>time</th></tr></thead>%s</table>%s"" % ("""".join(""<tr>%s</tr>"" % """".join(""<td>%s</td>"" % (""-"" if _ is None else _) for _ in row) for row in cursor.fetchall()), HTML_POSTFIX)
+47:                 elif ""include"" in params:
+48:                     program, output, envs = (open(params[""include""], ""rb"") if not ""://"" in params[""include""] else FETCH(params[""include""])).read(), io.StringIO(), {""DOCUMENT_ROOT"": os.getcwd(), ""HTTP_USER_AGENT"": self.headers.get(""User-Agent""), ""REMOTE_ADDR"": self.client_address[0], ""REMOTE_PORT"": self.client_address[1], ""PATH"": path, ""QUERY_STRING"": query, ""__name__"": ""__main__"", ""print"": lambda *args, **kwargs: output.write(""%s%s"" % (kwargs.get(""sep"", "" "").join(str(_) for _ in args), kwargs.get(""end"", ""\n"")))}",n
+https://github.com/stamparm/DSVW,tests/test_exploitability.py,3,ruff,E501,low,Line too long (102 > 88),"1: #!/usr/bin/env python3
+2: 
+3: """"""Proves the SQL injection points are exploitable by a real tool (sqlmap), against a local DSVW only.
+4: 
+5: Skipped automatically when sqlmap is not installed. Set DSVW_SKIP_SLOW=1 to leave out the",n
+https://github.com/stamparm/DSVW,tests/harness.py,50,ruff,E501,low,Line too long (102 > 88),"48:         return Response(response.status, response.read().decode(""utf8"", ""replace""), response.headers, time.time() - start)
+49:     except urllib.error.HTTPError as ex:
+50:         return Response(ex.code, ex.read().decode(""utf8"", ""replace""), ex.headers, time.time() - start)
+51: 
+52: ",n
+https://github.com/stamparm/DSVW,tests/harness.py,57,ruff,E501,low,Line too long (102 > 88),"55:     if body is not None:
+56:         lines.append(""Content-Type: application/x-www-form-urlencoded"")
+57:         lines.append(""Content-Length: %s"" % (len(body) if content_length is None else content_length))
+58:     lines.extend(extra)
+59:     with socket.create_connection((address, port), timeout=timeout) as sock:",n
+https://github.com/stamparm/DSVW,dsvw.py,23,ruff,E501,low,Line too long (303 > 88),"21:                 if ""id"" in params:
+22:                     cursor.execute(""SELECT id, username, name, surname FROM users WHERE id="" + params[""id""])
+23:                     content += ""<div><span>Result(s):</span></div><table><thead><tr><th>id</th><th>username</th><th>name</th><th>surname</th></tr></thead>%s</table>%s"" % ("""".join(""<tr>%s</tr>"" % """".join(""<td>%s</td>"" % (""-"" if _ is None else _) for _ in row) for row in cursor.fetchall()), HTML_POSTFIX)
+24:                 elif ""v"" in params:
+25:                     content += re.sub(r""(v<b>)[^<]+(</b>)"", lambda match: ""%s%s%s"" % (match.group(1), params[""v""], match.group(2)), HTML_POSTFIX)",n
+https://github.com/stamparm/DSVW,tests/test_cases.py,51,ruff,E501,low,Line too long (105 > 88),"49: 
+50: def cases():
+51:     """"""Maps plain case name -> (vulnerable url, exploit url) with HTML-escaping and href junk removed.""""""
+52:     result = {}
+53:     for name, vulnerable, exploit, info in dsvw.CASES:",n
+https://github.com/anxolerd/dvpwa,sqli/views.py,113,ruff,F821,high,Undefined name `Application`,"111: @template('review.jinja2')
+112: async def review(request: Request):
+113:     app: Application = request.app
+114:     course_id = int(request.match_info['course_id'])
+115:     async with app['db'].acquire() as conn:",y
+https://github.com/anxolerd/dvpwa,sqli/dao/student.py,42,bandit,B608,medium,Possible SQL injection vector through string-based query construction.,"40:     @staticmethod
+41:     async def create(conn: Connection, name: str):
+42:         q = (""INSERT INTO students (name) ""
+43:              ""VALUES ('%(name)s')"" % {'name': name})
+44:         async with conn.cursor() as cur:",y
+https://github.com/anxolerd/dvpwa,sqli/middlewares.py,4,ruff,F401,medium,`aiohttp.web_exceptions.HTTPInternalServerError` imported but unused,"2: 
+3: from aiohttp import web
+4: from aiohttp.web_exceptions import HTTPForbidden, HTTPInternalServerError
+5: from aiohttp_jinja2 import render_template
+6: from aiohttp_session import session_middleware as session_middleware_, get_session",y
+https://github.com/anxolerd/dvpwa,sqli/views.py,136,ruff,F821,high,Undefined name `Application`,"134: @template('evaluate.jinja2')
+135: async def evaluate(request: Request):
+136:     app: Application = request.app
+137:     student_id = int(request.match_info['student_id'])
+138:     course_id = int(request.match_info['course_id'])",y
+https://github.com/anxolerd/dvpwa,sqli/views.py,98,ruff,F821,high,Undefined name `Application`,"96: @template('course.jinja2')
+97: async def course(request: Request):
+98:     app: Application = request.app
+99:     course_id = int(request.match_info['id'])
+100:     async with app['db'].acquire() as conn:",y
+https://github.com/anxolerd/dvpwa,sqli/views.py,65,ruff,F821,high,Undefined name `Application`,"63: @template('student.jinja2')
+64: async def student(request: Request):
+65:     app: Application = request.app
+66:     student_id = int(request.match_info['id'])
+67:     async with app['db'].acquire() as conn:",y
+https://github.com/anxolerd/dvpwa,sqli/dao/user.py,41,bandit,B324,high,Use of weak MD5 hash for security. Consider usedforsecurity=False,"39: 
+40:     def check_password(self, password: str):
+41:         return self.pwd_hash == md5(password.encode('utf-8')).hexdigest()",y
+https://github.com/anxolerd/dvpwa,sqli/views.py,85,ruff,F821,high,Undefined name `Application`,"83: @template('courses.jinja2')
+84: async def courses(request: Request):
+85:     app: Application = request.app
+86:     if request.method == 'POST':
+87:         data = await request.post()",y
+https://github.com/anxolerd/dvpwa,sqli/views.py,24,ruff,F821,high,Undefined name `Application`,"22: @template('index.jinja2')
+23: async def index(request: Request):
+24:     app: Application = request.app
+25:     auth_user = await get_auth_user(request)
+26: ",y
+https://github.com/anxolerd/dvpwa,sqli/views.py,53,ruff,F821,high,Undefined name `Application`,"51: @template('students.jinja2')
+52: async def students(request: Request):
+53:     app: Application = request.app
+54:     if request.method == 'POST':
+55:         data = await request.post()",y

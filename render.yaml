@@ -6,7 +6,7 @@ services:
     dockerfilePath: ./Dockerfile
     healthCheckPath: /api/health
     envVars:
-      - key: DEMO_PASSWORD
-        sync: false        # you type this in the Render dashboard
       - key: ANTHROPIC_API_KEY
         sync: false        # optional: enables the AI summary
+      # No DEMO_PASSWORD: the site is open. Each visitor only sees their own reviews.
+      # To lock the site again, add a DEMO_PASSWORD variable in the Render dashboard.

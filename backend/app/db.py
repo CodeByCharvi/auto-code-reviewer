@@ -1,4 +1,4 @@
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 from .config import settings
@@ -18,3 +18,12 @@ def get_db():
         yield db
     finally:
         db.close()
+
+
+def ensure_schema(eng=engine) -> None:
+    """Create tables, and add columns that older databases are missing (no migration tool yet)."""
+    Base.metadata.create_all(eng)
+    columns = {c["name"] for c in inspect(eng).get_columns("reviews")}
+    if "owner" not in columns:
+        with eng.begin() as conn:
+            conn.execute(text("ALTER TABLE reviews ADD COLUMN owner VARCHAR(64)"))

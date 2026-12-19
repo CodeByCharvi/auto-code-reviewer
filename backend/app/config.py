@@ -19,6 +19,12 @@ class Settings:
         self.max_unzipped_mb = int(os.getenv("MAX_UNZIPPED_MB", "100"))
         self.max_files = int(os.getenv("MAX_FILES", "5000"))
         self.max_attempts = int(os.getenv("MAX_ATTEMPTS", "3"))
+        # Public-mode limits: each visitor only sees their own reviews.
+        self.session_ttl_minutes = int(os.getenv("SESSION_TTL_MINUTES", "60"))
+        self.leave_grace_seconds = int(os.getenv("LEAVE_GRACE_SECONDS", "90"))
+        self.cleanup_interval = int(os.getenv("CLEANUP_INTERVAL_SECONDS", "30"))
+        self.max_reviews_per_visitor = int(os.getenv("MAX_REVIEWS_PER_VISITOR", "5"))
+        self.max_active_jobs = int(os.getenv("MAX_ACTIVE_JOBS", "8"))
         self.retry_backoff = float(os.getenv("RETRY_BACKOFF_SECONDS", "2"))
         self.tool_timeout = int(os.getenv("TOOL_TIMEOUT_SECONDS", "120"))
         # Run jobs synchronously (used by tests); otherwise a thread pool is used.

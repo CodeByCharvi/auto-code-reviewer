@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Route, Routes, useNavigate, useParams } from "react-router-dom";
-import { api, checkKey, config, downloadUrl, Finding, getKey, Review, setKey } from "./api";
+import { api, checkKey, config, downloadUrl, Finding, getKey, leaveSession, Review, setKey } from "./api";
 
 const statusLabel: Record<Review["status"], string> = {
   queued: "Waiting", running: "Reviewing", done: "Done", failed: "Failed",
@@ -18,7 +18,7 @@ function History() {
   });
   return (
     <nav aria-label="Review history" className="flex flex-col gap-1">
-      {data.length === 0 && <p className="text-sm text-soft">Your reviews will show up here.</p>}
+      {data.length === 0 && <p className="text-sm text-soft">Your reviews appear here and are deleted when you leave.</p>}
       {data.map((r) => (
         <NavLink key={r.id} to={`/reviews/${r.id}`}
           className={({ isActive }) => `block rounded px-3 py-2 text-sm ${isActive ? "bg-white shadow-sm" : "hover:bg-white/60"}`}>
@@ -151,6 +151,11 @@ function PasswordGate({ onUnlock }: { onUnlock: () => void }) {
 }
 
 export default function App() {
+  // Closing the tab tells the server to delete this visitor's reviews (after a short grace period).
+  useEffect(() => {
+    window.addEventListener("pagehide", leaveSession);
+    return () => window.removeEventListener("pagehide", leaveSession);
+  }, []);
   const cfg = useQuery({ queryKey: ["config"], queryFn: config });
   const [unlocked, setUnlocked] = useState(() => !!getKey());
   if (cfg.isLoading) return null;

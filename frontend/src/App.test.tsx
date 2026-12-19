@@ -36,7 +36,7 @@ describe("App", () => {
     mockApi({ "/api/config": { protected: false }, "/api/reviews": [] });
     renderApp();
     expect(await screen.findByRole("heading", { name: "Review a codebase" })).toBeInTheDocument();
-    expect(screen.getByText("Your reviews will show up here.")).toBeInTheDocument();
+    expect(screen.getByText(/Your reviews appear here/)).toBeInTheDocument();
     expect(screen.getByLabelText("GitHub repository URL")).toBeInTheDocument();
   });
 
@@ -75,7 +75,7 @@ describe("App", () => {
 
     await userEvent.click(screen.getByRole("tab", { name: "README.md" }));
     await waitFor(() => expect(screen.getByText("# Hello docs")).toBeInTheDocument());
-    expect(screen.getByRole("link", { name: "Download README.md" })).toHaveAttribute("href", "/api/reviews/r1/docs/README.md");
+    expect(screen.getByRole("link", { name: "Download README.md" })).toHaveAttribute("href", expect.stringMatching(/^\/api\/reviews\/r1\/docs\/README\.md\?vid=[\w-]+$/));
   });
 
   it("shows the error when a review failed", async () => {
@@ -83,5 +83,30 @@ describe("App", () => {
     mockApi({ "/api/config": { protected: false }, "/api/reviews/r1": failed, "/api/reviews": [failed] });
     renderApp("/reviews/r1");
     expect(await screen.findByText(/Unsafe path in archive/)).toBeInTheDocument();
+  });
+
+  it("sends the same private visitor id with every request", async () => {
+    const seen: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const id = new Headers(init?.headers).get("x-visitor-id");
+      if (String(input).startsWith("/api/reviews")) seen.push(id ?? "");
+      return new Response(String(input) === "/api/config" ? JSON.stringify({ protected: false }) : "[]");
+    }));
+    renderApp();
+    await screen.findByRole("heading", { name: "Review a codebase" });
+    expect(seen.length).toBeGreaterThan(0);
+    expect(new Set(seen).size).toBe(1);
+    expect(seen[0]).toMatch(/^[A-Za-z0-9-]{8,64}$/);
+    expect(sessionStorage.getItem("visitor-id")).toBe(seen[0]);
+  });
+
+  it("tells the server when the tab is closed", async () => {
+    const beacon = vi.fn();
+    Object.defineProperty(navigator, "sendBeacon", { value: beacon, configurable: true });
+    mockApi({ "/api/config": { protected: false }, "/api/reviews": [] });
+    renderApp();
+    await screen.findByRole("heading", { name: "Review a codebase" });
+    window.dispatchEvent(new Event("pagehide"));
+    expect(beacon).toHaveBeenCalledWith("/api/session/end", expect.any(Blob));
   });
 });

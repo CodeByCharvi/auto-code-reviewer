@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Auto Code Reviewer</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Fragment+Mono&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#FAFAFA;color:#0A0A0A;font-family:Inter,system-ui,sans-serif;min-height:100vh}
+.grid{position:fixed;inset:0;z-index:0;pointer-events:none;background-image:linear-gradient(#EAEAEA 1px,transparent 1px),linear-gradient(90deg,#EAEAEA 1px,transparent 1px);background-size:16px 16px;-webkit-mask-image:linear-gradient(#000 35%,transparent 90%);mask-image:linear-gradient(#000 35%,transparent 90%)}
+.mono{font:12px 'Fragment Mono',ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:#6B6B6B}
+.wrap{position:relative;z-index:1;max-width:1184px;margin:0 auto;padding:0 32px}
+.nav{display:flex;align-items:center;justify-content:space-between;padding:24px 0}
+.logo{font:600 17px Inter,sans-serif;letter-spacing:-.02em;color:#0A0A0A;text-decoration:none}
+button,.btn{font:500 15px Inter,sans-serif;cursor:pointer}
+.menu{display:inline-flex;align-items:center;gap:10px;height:40px;padding:0 18px;border:1px solid #0A0A0A;border-radius:99px;background:#fff;color:#0A0A0A}
+.menu i{display:block;height:1.5px;background:#0A0A0A;width:16px;margin:2px 0}.menu i+i{width:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;height:48px;padding:0 24px;border-radius:8px;border:1px solid #0A0A0A;background:#0A0A0A;color:#fff}
+.btn.o{background:transparent;color:#0A0A0A}
+:focus-visible{outline:2px solid #0A0A0A;outline-offset:2px}
+h1{margin:0;font:600 clamp(52px,9vw,112px)/.94 Inter,sans-serif;letter-spacing:-.05em}
+h1 span{display:block}.ol{color:transparent;-webkit-text-stroke:1.5px #0A0A0A}
+.it,em{font-family:'Instrument Serif',serif;font-style:italic;font-weight:400;letter-spacing:-.02em}
+.it{font-size:clamp(56px,9.5vw,118px);line-height:.92}
+.ln{animation:bl .9s cubic-bezier(.2,.7,.2,1) both}.ln:nth-child(2){animation-delay:.12s}.ln:nth-child(3){animation-delay:.24s}
+@keyframes bl{from{opacity:0;filter:blur(14px);transform:translateY(16px)}}
+.mq{margin-top:56px;border-top:1px solid #0A0A0A;border-bottom:1px solid #0A0A0A;background:#fff;padding:14px 0;overflow:hidden;white-space:nowrap;font:15px 'Fragment Mono',monospace;letter-spacing:.1em}
+.mq div{display:inline-block;animation:mq 40s linear infinite}@keyframes mq{to{transform:translateX(-50%)}}
+.card{border:1px solid #0A0A0A;border-radius:10px;background:#fff;box-shadow:8px 8px 0 #E4E4E4}
+.card .hd{display:flex;justify-content:space-between;padding:14px 20px;border-bottom:1px solid #0A0A0A}
+.two{display:grid;grid-template-columns:1.2fr 1fr;gap:28px;padding:28px}
+.drop{border:1.5px dashed #A3A3A3;border-radius:8px;padding:40px 20px;text-align:center;background:#FAFAFA;cursor:pointer}
+.drop.over{border-color:#0A0A0A;background:#fff}
+input[type=url]{height:48px;width:100%;border:1px solid #0A0A0A;border-radius:8px;padding:0 14px;font:15px 'Fragment Mono',monospace}
+.feat{display:grid;grid-template-columns:70px 1fr 1fr;gap:24px;padding:26px 0;border-top:1px solid #D4D4D4}
+.feat b{font:500 30px/1.1 Inter,sans-serif;letter-spacing:-.03em}.feat p{margin:0;color:#525252;line-height:1.55}
+.err{color:#B42318;font-size:14px;margin-top:10px;min-height:18px}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);border:1px solid #0A0A0A;background:#fff;margin-top:28px}
+.stats div{padding:16px 20px;border-left:1px solid #D4D4D4}.stats div:first-child{border-left:0}
+.stats b{display:block;margin-top:6px;font:500 56px/1 Inter,sans-serif;letter-spacing:-.05em}
+.tabs{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;margin-top:32px;border-bottom:1px solid #0A0A0A;gap:8px}
+.tabs button,.chip{background:none;border:0;padding:12px 14px;color:#6B6B6B}
+.tabs button[aria-selected=true]{color:#0A0A0A;border-bottom:3px solid #0A0A0A}
+.chip{border:1px solid #A3A3A3;border-radius:6px;padding:6px 10px;margin:0 0 8px 6px;color:#0A0A0A}
+.chip[aria-pressed=true]{background:#0A0A0A;color:#fff;border-color:#0A0A0A}
+.tbl{background:#fff;border:1px solid #0A0A0A;border-top:0}
+.t{display:grid;grid-template-columns:44px 84px 1fr 250px;gap:16px;align-items:start;padding:14px 20px;border-top:1px solid #D4D4D4}
+.sv{text-align:center;border-radius:99px;padding:3px 0;font:11px 'Fragment Mono',monospace;letter-spacing:.06em;text-transform:uppercase;border:1px solid #A3A3A3;color:#525252}
+.sv.high{background:#0A0A0A;color:#fff;border-color:#0A0A0A}.sv.medium{border-color:#0A0A0A;color:#0A0A0A}
+.msg{font-weight:500;line-height:1.35}.loc{font:12.5px 'Fragment Mono',monospace;color:#6B6B6B;word-break:break-all}
+pre{margin:0;padding:20px;background:#fff;border:1px solid #0A0A0A;border-top:0;max-height:60vh;overflow:auto;white-space:pre-wrap;font:12.5px/1.6 'Fragment Mono',monospace}
+.note{border:1px solid #0A0A0A;background:#fff;padding:14px 18px;margin-top:20px;font-size:14px}
+.cv{position:fixed;inset:0;z-index:60;background:#0A0A0A;color:#fff;transform:translateY(100%);transition:transform .5s cubic-bezier(.7,0,.2,1);display:flex;align-items:flex-end;padding:32px}
+.cv.on{transform:none}.cv span{font:italic 400 clamp(90px,20vw,220px)/.9 'Instrument Serif',serif}
+.mn{position:fixed;inset:0;z-index:55;background:#0A0A0A;color:#fff;padding:24px 32px;display:none;overflow:auto}
+.mn.on{display:block}.mn .mono{color:#A3A3A3}
+.mn a{display:flex;gap:16px;align-items:baseline;color:#fff;text-decoration:none;font:500 clamp(32px,6vw,56px)/1.2 Inter,sans-serif;letter-spacing:-.04em;animation:up .5s both}
+.mn a small{font:12px 'Fragment Mono',monospace;color:#A3A3A3;letter-spacing:.08em}
+.mn button{background:none;border:0;color:#A3A3A3;font:12px 'Fragment Mono',monospace;letter-spacing:.08em;text-transform:uppercase}
+@keyframes up{from{opacity:0;transform:translateY(24px)}}
+@media(max-width:760px){.two,.feat{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.t{grid-template-columns:36px 70px 1fr}.t .loc{grid-column:3}.hide{display:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="grid"></div>
+<div class="wrap">
+ <header class="nav"><a class="logo" href="#/" data-go="#/">Auto Code Reviewer</a><div class="mono hide">Open source</div><button class="menu" id="mb" aria-haspopup="dialog">Menu<span><i></i><i></i></span></button></header>
+ <main id="app"></main>
+ <div class="mono" style="text-align:center;margin:56px 0 40px">Built with FastAPI and React · Your reviews are deleted when you leave</div>
+</div>
+<div class="mn" id="mn" role="dialog" aria-label="Menu"><div style="display:flex;justify-content:space-between"><span class="mono">Menu</span><button id="mc">Close</button></div><div id="ml" style="margin-top:48px"></div></div>
+<div class="cv" id="cv" aria-hidden="true"><span id="cn">0</span></div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const vid=(()=>{let v=sessionStorage.getItem("visitor-id");if(!v){v=crypto.randomUUID?crypto.randomUUID():[...Array(32)].map(()=>Math.floor(Math.random()*16).toString(16)).join("");sessionStorage.setItem("visitor-id",v)}return v})();
+async function api(p,o={}){const r=await fetch(p,{...o,headers:{...(o.headers||{}),"x-visitor-id":vid}});if(!r.ok){let m="Request failed ("+r.status+")";try{const d=(await r.json()).detail;if(typeof d==="string")m=d}catch{}throw new Error(m)}return r}
+addEventListener("pagehide",()=>{navigator.sendBeacon&&navigator.sendBeacon("/api/session/end",new Blob([JSON.stringify({visitor_id:vid})],{type:"application/json"}))});
+
+let busy=false,timer=0,st={id:"",tab:"findings",sev:"all"};
+function go(h){closeMenu();if(location.hash===h||busy)return;if(reduce){location.hash=h;return}
+ busy=true;const c=$("#cv"),n=$("#cn");c.classList.add("on");let i=0;
+ const t=setInterval(()=>{i+=10;n.textContent=Math.min(i,100);if(i>=100){clearInterval(t);location.hash=h;setTimeout(()=>{c.classList.remove("on");busy=false;n.textContent="0"},180)}},35)}
+document.addEventListener("click",e=>{const a=e.target.closest("[data-go]");if(a){e.preventDefault();go(a.dataset.go)}});
+function closeMenu(){$("#mn").classList.remove("on")}
+$("#mc").onclick=closeMenu;
+$("#mb").onclick=async()=>{$("#mn").classList.add("on");const ml=$("#ml");
+ let items=[];try{items=await (await api("/api/reviews")).json()}catch{}
+ ml.innerHTML='<a href="#/" data-go="#/"><small>01</small>New review</a>'+items.slice(0,6).map((r,i)=>`<a href="#/review/${esc(r.id)}" data-go="#/review/${esc(r.id)}" style="animation-delay:${(i+1)*.06}s"><small>0${i+2}</small>${esc(r.source_ref.replace("https://github.com/",""))}</a>`).join("")+(items.length?"":'<p class="mono" style="margin-top:24px">Your reviews appear here</p>')};
+
+function home(){clearTimeout(timer);
+ $("#app").innerHTML=`<section style="margin-top:40px"><div class="mono">(01) Automated code review</div>
+ <h1 style="margin-top:26px"><span class="ln">Review any</span><span class="ol ln">codebase</span><span class="it ln">in seconds.</span></h1>
+ <p style="margin:40px 0 0;max-width:520px;font-size:19px;line-height:1.55;color:#525252">Upload a ZIP or paste a GitHub link. Get bugs, security issues and leaked secrets ranked by severity, plus a README and API docs written from your code.</p></section>
+ <div class="mq" aria-hidden="true"><div>${"BUGS / SECURITY / SECRETS / README / API DOCS / ARCHITECTURE / ".repeat(8)}</div></div>
+ <section style="margin-top:56px"><div class="card"><div class="hd"><span class="mono" style="color:#0A0A0A">(02) Upload</span><span class="mono">20 MB max</span></div>
+ <div class="two"><div><input type="file" id="f" accept=".zip" hidden><div class="drop" id="dz" tabindex="0" role="button" aria-label="Choose a ZIP file"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0A0A0A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg><div style="margin-top:12px;font-size:18px;font-weight:500" id="dt">Drop a ZIP here, or click</div><div style="margin-top:4px;font-size:14px;color:#6B6B6B">Python gets the deepest checks</div></div></div>
+ <form id="gf" style="display:flex;flex-direction:column;justify-content:center;gap:12px"><label class="mono" for="u">Or a public GitHub repository</label><input id="u" type="url" placeholder="https://github.com/owner/repo" required><button class="btn" id="gb">Review repository</button></form></div>
+ <div class="err" id="er" role="alert" style="padding:0 28px 18px"></div></div></section>
+ <section style="margin-top:72px"><div class="mono" style="margin-bottom:18px">(03) What you get</div>
+ <div class="feat"><span class="mono">01</span><b>Findings that matter</b><p>Bugs, security issues and leaked secrets from ruff, bandit and a secrets scan, ranked by severity.</p></div>
+ <div class="feat"><span class="mono">02</span><b>Docs from your <em style="font-size:34px">code</em></b><p>A README, API reference and architecture summary, written from the structure of your code.</p></div>
+ <div class="feat" style="border-bottom:1px solid #D4D4D4"><span class="mono">03</span><b>Private by default</b><p>Only you see your reviews, and they are deleted when you leave.</p></div></section>`;
+ const er=$("#er"),f=$("#f"),dz=$("#dz");
+ const run=async(p,b)=>{er.textContent="";b&&(b.disabled=true);try{const r=await (await p()).json();go("#/review/"+r.id)}catch(e){er.textContent=e.message}b&&(b.disabled=false)};
+ const up=file=>{if(!file)return;const fd=new FormData();fd.append("file",file);$("#dt").textContent="Uploading "+file.name+"…";run(()=>api("/api/reviews",{method:"POST",body:fd}))};
+ dz.onclick=()=>f.click();dz.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();f.click()}};
+ f.onchange=()=>up(f.files[0]);
+ dz.ondragover=e=>{e.preventDefault();dz.classList.add("over")};dz.ondragleave=()=>dz.classList.remove("over");
+ dz.ondrop=e=>{e.preventDefault();dz.classList.remove("over");up(e.dataTransfer.files[0])};
+ $("#gf").onsubmit=e=>{e.preventDefault();run(()=>api("/api/reviews/github",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:$("#u").value})}),$("#gb"))}}
+
+function countUp(){document.querySelectorAll("[data-n]").forEach(el=>{const n=+el.dataset.n;if(reduce||n<2){el.textContent=n;return}const t0=performance.now();(function s(t){const p=Math.min((t-t0)/700,1);el.textContent=Math.round(n*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(s)})(t0)})}
+
+async function review(id){
+ if(st.id!==id)st={id,tab:"findings",sev:"all"};
+ clearTimeout(timer);
+ let d;try{d=await (await api("/api/reviews/"+id)).json()}catch(e){$("#app").innerHTML=`<section style="margin-top:56px"><h1 style="font-size:56px">Not found</h1><p style="color:#525252">${esc(e.message)}. Reviews are private and are deleted when you leave.</p><a class="btn" href="#/" data-go="#/">New review</a></section>`;return}
+ if(location.hash!=="#/review/"+id)return;
+ draw(d,true);
+ if(d.status==="queued"||d.status==="running")timer=setTimeout(()=>review(id),1500)}
+
+async function draw(d,anim){
+ const name=d.source_ref.replace("https://github.com/",""),ext=name.endsWith(".zip")?".zip":"";
+ const s=d.stats||{},f=d.findings||[],lab={queued:"Waiting",running:"Reviewing",done:"Done",failed:"Failed"}[d.status]||d.status;
+ let h=`<section style="margin-top:40px"><div class="mono">(Review) · [ ${esc(lab)}${d.attempts>1?" · attempt "+d.attempts:""} ]</div>
+ <h1 style="margin-top:14px;font-size:clamp(36px,6vw,72px);word-break:break-word">${esc(ext?name.slice(0,-4):name)}${ext?'<em style="font-size:1.05em">.zip</em>':""}</h1>`;
+ if(d.status==="failed")h+=`<div class="note" role="alert">${esc(d.error||"The review failed.")}</div>`;
+ if(d.status==="queued"||d.status==="running")h+=`<p class="mono" style="margin-top:28px">The review is running. This page updates when it finishes.</p>`;
+ if(d.status==="done"){
+  h+=`<div class="stats">${[["High",s.high],["Medium",s.medium],["Low",s.low],["Files",s.files],["Routes",s.routes]].map(([k,v])=>`<div><span class="mono">${k}</span><b data-n="${+v||0}">${+v||0}</b></div>`).join("")}</div>`;
+  if((s.warnings||[]).length)h+=`<div class="note" role="note"><b>Some checks did not finish</b><ul style="margin:6px 0 0;padding-left:18px;color:#525252">${s.warnings.map(w=>`<li>${esc(w)}</li>`).join("")}</ul></div>`;
+  const names=["findings",...(d.doc_names||[])];
+  const cnt=k=>f.filter(x=>x.severity===k).length;
+  h+=`<div class="tabs" role="tablist"><div>${names.map(t=>`<button class="mono" role="tab" data-tab="${esc(t)}" aria-selected="${st.tab===t}">${t==="findings"?"Findings ("+f.length+")":esc(t.replace(/\.md$/,"").replace(/_/g," "))}</button>`).join("")}</div>
+  ${st.tab==="findings"?`<div>${[["all","All "+f.length],["high","High "+cnt("high")],["medium","Medium "+cnt("medium")],["low","Low "+cnt("low")]].map(([k,l])=>`<button class="chip mono" data-sev="${k}" aria-pressed="${st.sev===k}">${l}</button>`).join("")}</div>`:`<a class="mono" style="padding-bottom:12px;color:#0A0A0A" download href="/api/reviews/${esc(d.id)}/docs/${encodeURIComponent(st.tab)}?vid=${vid}">Download</a>`}</div>`;
+  if(st.tab==="findings"){const rows=f.filter(x=>st.sev==="all"||x.severity===st.sev).slice(0,300);
+   h+=rows.length?`<div class="tbl">${rows.map((x,i)=>`<div class="t"><span class="mono">${String(i+1).padStart(2,"0")}</span><span class="sv ${esc(x.severity)}">${esc(x.severity)}</span><div class="msg">${esc(x.message)}</div><div class="loc">${esc(x.file)}:${+x.line} · ${esc(x.tool)} ${esc(x.rule)}</div></div>`).join("")}</div>`:`<div class="tbl"><p style="padding:24px;margin:0">No issues here.</p></div>`;
+   if(s.noise_removed>0)h+=`<div class="mono" style="margin-top:14px">${s.noise_removed} noisy findings were hidden</div>`}
+  else h+=`<pre id="doc">Loading…</pre>`}
+ $("#app").innerHTML=h+"</section>";
+ if(d.status==="done"){anim&&countUp();if(!anim)document.querySelectorAll("[data-n]").forEach(e=>e.textContent=e.dataset.n);
+  if(st.tab!=="findings"){try{$("#doc").textContent=await (await api(`/api/reviews/${d.id}/docs/${encodeURIComponent(st.tab)}`)).text()}catch(e){$("#doc").textContent=e.message}}
+  $("#app").onclick=e=>{const t=e.target.closest("[data-tab]"),c=e.target.closest("[data-sev]");if(t){st.tab=t.dataset.tab;draw(d,false)}if(c){st.sev=c.dataset.sev;draw(d,false)}}}}
+
+function route(){const m=location.hash.match(/^#\/review\/([\w-]+)/);m?review(m[1]):home();scrollTo(0,0)}
+addEventListener("hashchange",route);route();
+</script>
+</body>
+</html>

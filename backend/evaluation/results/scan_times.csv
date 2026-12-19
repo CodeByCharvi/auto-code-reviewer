@@ -1,0 +1,10 @@
+﻿repo,files,findings,raw,seconds,warnings
+https://github.com/pallets/click,198,43,1587,3.6,0
+https://github.com/encode/httpx,129,160,1446,1.5,0
+https://github.com/psf/requests,135,302,868,1.1,0
+https://github.com/pallets/flask,253,36,1089,1.5,0
+https://github.com/tiangolo/fastapi,3404,1723,9077,9.9,0
+https://github.com/scrapy/scrapy,748,836,7528,9.0,0
+https://github.com/we45/Vulnerable-Flask-App,23,46,47,0.2,0
+https://github.com/stamparm/DSVW,16,225,240,0.4,0
+https://github.com/anxolerd/dvpwa,62,10,10,0.3,0

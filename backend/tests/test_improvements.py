@@ -96,7 +96,10 @@ def test_review_reports_warnings_field_and_deletes_the_upload(client):
 
 def test_interrupted_reviews_are_failed_clearly_on_startup(client):
     db = SessionLocal()
-    review = Review(source_type="zip", source_ref="x.zip", content_hash="f" * 64, status="running", created_at=datetime.now(timezone.utc))
+    review = Review(
+        owner="test-visitor-0001", source_type="zip", source_ref="x.zip", content_hash="f" * 64,
+        status="running", created_at=datetime.now(timezone.utc),
+    )
     db.add(review)
     db.commit()
     rid = review.id
@@ -104,3 +107,12 @@ def test_interrupted_reviews_are_failed_clearly_on_startup(client):
     assert jobs.recover_interrupted() >= 1
     detail = client.get(f"/api/reviews/{rid}").json()
     assert detail["status"] == "failed" and "restarted" in detail["error"]
+
+
+def test_style_rules_and_test_file_credentials_are_hidden(tmp_path):
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "test_a.py").write_text('password = "hunter2hunter2"\nassert 1 == 1\n')
+    (tmp_path / "a.py").write_text("x = 1; y = 2\nimport os\n" + "z = '" + "q" * 100 + "'\n")
+    rules = {(f["file"], f["rule"]) for f in analyze(tmp_path)["findings"]}
+    assert ("a.py", "F401") in rules
+    assert not any(r in ("E501", "E402", "B101", "hardcoded-password") for _, r in rules)

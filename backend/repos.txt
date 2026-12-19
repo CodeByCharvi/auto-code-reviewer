@@ -1,0 +1,10 @@
+# One public GitHub URL per line. Mix normal libraries with intentionally vulnerable apps.
+https://github.com/pallets/click
+https://github.com/encode/httpx
+https://github.com/psf/requests
+https://github.com/pallets/flask
+https://github.com/tiangolo/fastapi
+https://github.com/scrapy/scrapy
+https://github.com/we45/Vulnerable-Flask-App
+https://github.com/stamparm/DSVW
+https://github.com/anxolerd/dvpwa

@@ -131,11 +131,21 @@ def _rel(filename: str, root: Path) -> str:
         return Path(filename).as_posix().lstrip("./")
 
 
+# Rules that were almost always false alarms when the reviewer was measured on real repositories
+# (see evaluation/results/results.md): style and idiom rules, assert-for-typing, and best-effort patterns.
+NOISE_RULES = {"E501", "E402", "E731", "F403", "F405", "B008",
+               "B101", "B110", "B603", "B607", "B403", "B404"}
+_TEST_PRONE = {"bandit"}
+
+
 def _is_noise(f: dict) -> bool:
-    """Findings that are almost never useful: import notices, and `assert` inside test files."""
-    if f["tool"] != "bandit":
-        return False
-    return f["rule"] in _INFO_ONLY or (f["rule"] == "B101" and bool(_TEST_PATH.search(f["file"])))
+    """Findings that are rarely actionable: noisy rules, and credential-style hits inside test files."""
+    if f["rule"] in NOISE_RULES:
+        return True
+    in_tests = bool(_TEST_PATH.search(f["file"]))
+    if in_tests and (f["tool"] in _TEST_PRONE or f["rule"] == "hardcoded-password"):
+        return True
+    return f["tool"] == "bandit" and f["rule"] in {"B105", "B106"} and f["message"].endswith("'None'")
 
 
 def _dedupe(findings: list[dict]) -> list[dict]:

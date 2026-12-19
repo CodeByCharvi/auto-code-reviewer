@@ -15,6 +15,7 @@ class Review(Base):
     __tablename__ = "reviews"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    owner: Mapped[str | None] = mapped_column(String(64), index=True, nullable=True)
     source_type: Mapped[str] = mapped_column(String(10))  # "zip" | "github"
     source_ref: Mapped[str] = mapped_column(String(500))  # filename or repo URL
     content_hash: Mapped[str] = mapped_column(String(64), index=True)
